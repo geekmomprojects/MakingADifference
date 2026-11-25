@@ -116,8 +116,8 @@ by all triggers:
 
 | Action | Create it with | What it does |
 |---|---|---|
-| Sound | `ActionSound(player, track_num)` | plays one track on the MP3 player |
-| Sound sequence | `ActionSoundSequence(player, [tracks], [seconds])` | plays several tracks in a row, each for the number of seconds given |
+| Sound | `ActionSound(player, track_num, track_duration=5)` | plays one track on the MP3 player. It stops when the action group ends, or after `track_duration` seconds if that is given and shorter. |
+| Sound sequence | `ActionSoundSequence(player, [list of tracks], [list of durations in seconds])` | plays several tracks in a row, each for the number of seconds given |
 | LED animation | `ActionAnimation(animation)` | runs an Adafruit LED animation, then turns the LEDs off |
 | Servo | `ActionServo(name, servo, start_angle=20, end_angle=160, period=3)` | swings a servo back and forth; `period` is the seconds for one full swing |
 | Single LED | `ActionLED(pin)` | turns an LED on while the action plays |
