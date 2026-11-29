@@ -4,6 +4,10 @@ from trigger_object.digital_pin_trigger import DigitalPinTrigger
 # Triggers when the switch is flipped:
 #   toggle_both=True  - flipping it either way triggers it
 #   toggle_both=False - only flipping it so it disconnects from GND (pin goes high) triggers it
+#
+# Either way, it plays the same action groups. To play different actions
+# depending on which way the switch is flipped, use ToggleSwitch instead
+# (see toggle_switch.py).
 class ToggleTrigger(DigitalPinTrigger):
 
     def __init__(self, name, pin, action_groups, random_actions=False, allow_restart=False, toggle_both=True):

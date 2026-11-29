@@ -108,7 +108,8 @@ by all triggers:
 | Trigger | Create it with | Activates when |
 |---|---|---|
 | Push button | `ButtonTrigger(name, pin, action_groups)` | the button is pressed |
-| Toggle switch | `ToggleTrigger(name, pin, action_groups, toggle_both=True)` | the switch is flipped (`toggle_both=False`: only one way) |
+| Toggle switch | `ToggleTrigger(name, pin, action_groups, toggle_both=True)` | the switch is flipped (`toggle_both=False`: only one way). Plays the same actions both ways. |
+| Toggle switch, different actions each way | `ToggleSwitch(name, pin, on_action_groups=..., off_action_groups=...)` | the switch is flipped on (connects the pin to GND) or off (disconnects it from GND). Each direction has its own action groups. |
 | IR sensor | `IrTrigger(name, pin, action_groups)` | the sensor's output goes low |
 | Ping (distance) sensor | `PingTrigger(name, trigger_pin, echo_pin, cutoff_distance, action_groups)` | something comes closer than `cutoff_distance` (cm) |
 | 4-way joystick | `Joystick(name, up_pin, down_pin, left_pin, right_pin, up_action_groups=..., down_action_groups=..., left_action_groups=..., right_action_groups=...)` | it is pushed in a direction. Each direction has its own action groups. |
@@ -119,6 +120,10 @@ The joystick is four triggers in one: `joystick.up`, `joystick.down`,
 use one direction wherever a trigger is expected, for example as an
 instruction's target: `ACTIONS_A[0].set_data("target", joystick.up)`. See
 `examples/peripherals/joystick_example.py`.
+
+`ToggleSwitch` works the same way, with two triggers: `switch.on` and
+`switch.off`. Give the whole switch to `Toy`, because `switch.off` relies on
+`switch.on` to read the pin. See `examples/peripherals/toggle_switch_example.py`.
 
 ### Actions (`lib/action_object`)
 
