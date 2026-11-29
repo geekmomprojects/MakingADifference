@@ -9,6 +9,10 @@ class ActionAnimation(Action):
     def on_update(self):
         return self.animation.animate()
 
+    # Only one animation at a time can run on an LED strip
+    def uses_device(self):
+        return self.animation.pixel_object
+
     # When animation is stopped, set pixels to black and reset animation
     def on_stop(self):
         self.animation.reset()

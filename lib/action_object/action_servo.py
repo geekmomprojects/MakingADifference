@@ -14,6 +14,10 @@ class ActionServo(Action):
         self.servo_pos = start_angle
         super().__init__(name=name)
 
+    # A servo can only follow one motion at a time
+    def uses_device(self):
+        return self.servo_obj
+
     def on_update(self):
         if not self.is_active() or self.time_since_last_action() < 0.05:  #Don't update TOO frequently
             return False

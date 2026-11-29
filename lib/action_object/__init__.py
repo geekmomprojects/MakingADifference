@@ -44,6 +44,14 @@ class Action:
     def on_stop(self):
         pass
 
+    # Child class should override this method if the action uses a device that
+    # other actions can share (like the MP3 player or an LED strip): return
+    # that device. Two actions that use the same device can't play in the same
+    # action group, because they would both try to control it at once.
+    # Returns None if the action doesn't use a shared device.
+    def uses_device(self):
+        return None
+
     # Call this method to start the action
     def start(self):
         print("  starting action", self.name)

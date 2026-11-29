@@ -58,3 +58,7 @@ class ActionSoundSequence(Action):
 
     def get_duration(self):
         return sum(self.durations)
+
+    # The MP3 player can only play one track at a time
+    def uses_device(self):
+        return self.player

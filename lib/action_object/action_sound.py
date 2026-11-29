@@ -14,6 +14,10 @@ class ActionSound(Action):
     def on_stop(self):
         self.player.stop()
 
+    # The MP3 player can only play one track at a time
+    def uses_device(self):
+        return self.player
+
     # Stop the player if the duration is specified and the song has played
     # for longer than the specified duration
     def on_update(self):

@@ -17,6 +17,20 @@ class ActionGroup:
         if duration != ActionGroup.INFINITE and duration <= 0:
             raise ValueError("ActionGroup duration must be a number greater than zero (or ActionGroup.INFINITE)")
 
+        # The actions in a group play at the same time, so two of them can't
+        # use the same shared device (like two animations on one LED strip)
+        checked = []                            # (position in the group, action, device) for actions with a device
+        for position, a in enumerate(actions, 1):
+            device = a.uses_device()
+            if device is None:
+                continue
+            for other_position, other, other_device in checked:
+                if other_device is device:
+                    raise ValueError("This ActionGroup can't play action " + str(other_position) + " (" + other.name +
+                                     ") and action " + str(position) + " (" + a.name + ") together: they both use the same " +
+                                     type(device).__name__ + ". Put them in different action groups.")
+            checked.append((position, a, device))
+
         # Assign member variables
         self.action_list        = list(actions)
         self.duration           = duration  # Number of seconds the actions play for.
