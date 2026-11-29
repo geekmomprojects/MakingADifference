@@ -1,0 +1,115 @@
+/* Toy Code Builder page layout: a top bar, the block workspace on the left,
+   and a side panel with problems, the generated code and the Pico file list. */
+:root {
+  --bg: #f3f5f4;
+  --surface: #ffffff;
+  --fg: #1d2421;
+  --muted: #5b6661;
+  --line: #d6ddd9;
+  --accent: #1f6f5c;
+  --accent-fg: #ffffff;
+  --error: #b3261e;
+  --error-bg: #fdecea;
+  --warning: #8a5a00;
+  --warning-bg: #fff4dc;
+  --ok: #1f6f5c;
+  --code-bg: #1e2522;
+  --code-fg: #e4ece7;
+  --code-dim: #8fa39a;
+  --code-str: #f0b877;
+  --font-body: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, "SF Mono", Menlo, ui-monospace, monospace;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  display: flex; flex-direction: column;
+}
+code { font-family: var(--font-mono); font-size: 0.9em; }
+h1, h2 { margin: 0; line-height: 1.2; }
+
+/* ---- Top bar ---- */
+.topbar {
+  display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; align-items: center; justify-content: space-between;
+  padding: 0.75rem max(16px, env(safe-area-inset-right, 0px)) 0.75rem max(16px, env(safe-area-inset-left, 0px));
+  background: var(--surface); border-bottom: 1px solid var(--line);
+}
+.brand h1 { font-size: 1.3rem; }
+.brand p { margin: 0.15rem 0 0; color: var(--muted); font-size: 0.9rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+button, select {
+  font: inherit; font-size: 0.9rem; padding: 0.4rem 0.8rem; border-radius: 6px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer;
+}
+button:hover, select:hover { border-color: var(--muted); }
+button:focus-visible, select:focus-visible, .code:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 600; }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+.example-picker { display: flex; gap: 0.35rem; align-items: center; font-size: 0.9rem; color: var(--muted); }
+
+.message {
+  margin: 0; padding: 0.5rem max(16px, env(safe-area-inset-left, 0px));
+  background: var(--warning-bg); color: var(--warning); border-bottom: 1px solid var(--line); font-size: 0.9rem;
+}
+.message.error { background: var(--error-bg); color: var(--error); }
+.message.ok { background: #e7f4ef; color: var(--ok); }
+
+/* ---- Main layout ---- */
+.layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 8px var(--side-width, 440px); }
+.workspace-pane { position: relative; min-width: 0; min-height: 0; }
+#blockly { position: absolute; inset: 0; }
+
+/* The bar between the blocks and the side panel, dragged to resize the panel */
+.splitter { position: relative; cursor: col-resize; background: var(--line); touch-action: none; }
+.splitter::after {
+  content: ""; position: absolute; top: 50%; left: 50%; width: 2px; height: 36px; transform: translate(-50%, -50%);
+  border-left: 2px dotted var(--muted);
+}
+.splitter:hover, .splitter.dragging, .splitter:focus-visible { background: var(--accent); outline: none; }
+.splitter:hover::after, .splitter.dragging::after, .splitter:focus-visible::after { border-color: var(--accent-fg); }
+body.resizing { cursor: col-resize; user-select: none; }
+
+.side-pane {
+  min-width: 0; overflow-y: auto; background: var(--bg);
+  padding: 0.75rem; display: flex; flex-direction: column; gap: 0.75rem;
+}
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 0.75rem 0.9rem; min-width: 0; }
+.panel h2 { font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.5rem; }
+.note { margin: 0.5rem 0 0; font-size: 0.85rem; color: var(--muted); }
+
+.problems { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.problems li { display: flex; gap: 0.5rem; align-items: baseline; font-size: 0.9rem; padding: 0.35rem 0.5rem; border-radius: 5px; }
+.problems .tag { flex: none; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 0.05rem 0.4rem; border-radius: 4px; }
+.problems .error { background: var(--error-bg); color: var(--error); }
+.problems .error .tag { background: var(--error); color: #fff; }
+.problems .warning { background: var(--warning-bg); color: var(--warning); }
+.problems .warning .tag { background: var(--warning); color: #fff; }
+.problems .none { color: var(--ok); padding-left: 0; }
+
+.code-panel { display: flex; flex-direction: column; }
+.code {
+  margin: 0; padding: 0.75rem; border-radius: 6px; overflow: auto; max-height: 55vh;
+  background: var(--code-bg); color: var(--code-fg);
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.55; white-space: pre;
+}
+.code .c { color: var(--code-dim); }
+.code .s { color: var(--code-str); }
+
+.files { margin: 0.4rem 0 0; padding-left: 1.2rem; font-family: var(--font-mono); font-size: 0.82rem; }
+.help summary { cursor: pointer; font-weight: 600; }
+.help ol { margin: 0.6rem 0 0; padding-left: 1.2rem; }
+.help li { margin-top: 0.35rem; font-size: 0.9rem; }
+.help p { font-size: 0.9rem; margin: 0.6rem 0 0; }
+
+/* ---- Narrow screens: blocks on top, panels below ---- */
+@media (max-width: 900px) {
+  body { height: auto; }
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .splitter { display: none; }
+  .workspace-pane { height: 70vh; }
+  .side-pane { border-left: 0; border-top: 1px solid var(--line); overflow: visible; }
+}

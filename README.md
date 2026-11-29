@@ -203,7 +203,9 @@ in that order keeps the numbers matched.
 | `examples/toys/` | Complete toys that combine several triggers and actions |
 | `examples/peripherals/` | Short examples that each use one peripheral on its own |
 | `tests/hardware/` | Scripts that check a toy's wiring and peripherals |
+| `tests/desktop/` | Runs a toy's code on your computer with fake hardware, to catch mistakes without a Pico |
 | `tools/` | Scripts you run on your computer, not on the Pico |
+| `tools/toy_builder/` | The Toy Code Builder: a web page for making `code.py` from blocks (first version). See its README. |
 
 ## Making your own kinds of actions and triggers
 
@@ -219,7 +221,15 @@ class ActionMyThing(Action):
         return True          # return True if it did something
     def on_stop(self):       # called once when the action stops (optional)
         ...
+    def uses_device(self):   # the shared device it controls, if any (optional)
+        return self.player   #   e.g. the MP3 player; leave this out if it has none
 ```
+
+`uses_device()` lets an action group catch a mistake: the actions in a group
+play at the same time, so two actions that control the same device (two
+animations on one LED strip, two sounds on the MP3 player, two motions on one
+servo) can't be in the same group. If they are, the toy stops when it starts,
+with a message naming the two actions.
 
 **A new trigger:** create a child class of `TriggerObject` and fill in
 `update()`, which reads the sensor every time through the loop, and

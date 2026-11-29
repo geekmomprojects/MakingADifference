@@ -1,0 +1,11 @@
+{
+  "name": "toy-builder-tests",
+  "private": true,
+  "description": "Tests for the Toy Code Builder. Run `npm install` once, then `npm test`.",
+  "scripts": {
+    "test": "node run_tests.js"
+  },
+  "devDependencies": {
+    "blockly": "11.1.1"
+  }
+}

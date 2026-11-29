@@ -1,2 +1,4 @@
 __pycache__/
 *.v1.bak
+node_modules/
+package-lock.json
