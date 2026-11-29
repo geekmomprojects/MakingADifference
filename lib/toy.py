@@ -20,7 +20,15 @@ from trigger_object import TriggerObject
 
 class Toy:
     def __init__(self, triggers):
-        self.triggers        = list(triggers)
+        # Some devices, like a Joystick, are made of several triggers (one per
+        # direction). They keep them in a list called "triggers", and the toy
+        # watches each of them.
+        self.triggers = []
+        for trigger in triggers:
+            if hasattr(trigger, "triggers"):
+                self.triggers.extend(trigger.triggers)
+            else:
+                self.triggers.append(trigger)
         self.current_trigger = None     # The trigger whose actions are playing (None if nothing is playing)
 
     # Run the main loop forever
@@ -90,10 +98,9 @@ class Toy:
 #   - Activating a trigger while its own actions are playing does nothing.
 class InstructionGame(Toy):
     def __init__(self, instruction_trigger, triggers, wrong_answer_group=None):
-        all_triggers = list(triggers)
-        if instruction_trigger not in all_triggers:
-            all_triggers.insert(0, instruction_trigger)
-        super().__init__(all_triggers)
+        super().__init__(triggers)
+        if instruction_trigger not in self.triggers:
+            self.triggers.insert(0, instruction_trigger)
 
         self.instruction_trigger = instruction_trigger
         self.expected_trigger    = instruction_trigger      # The trigger the user should activate next

@@ -111,6 +111,14 @@ by all triggers:
 | Toggle switch | `ToggleTrigger(name, pin, action_groups, toggle_both=True)` | the switch is flipped (`toggle_both=False`: only one way) |
 | IR sensor | `IrTrigger(name, pin, action_groups)` | the sensor's output goes low |
 | Ping (distance) sensor | `PingTrigger(name, trigger_pin, echo_pin, cutoff_distance, action_groups)` | something comes closer than `cutoff_distance` (cm) |
+| 4-way joystick | `Joystick(name, up_pin, down_pin, left_pin, right_pin, up_action_groups=..., down_action_groups=..., left_action_groups=..., right_action_groups=...)` | it is pushed in a direction. Each direction has its own action groups. |
+
+The joystick is four triggers in one: `joystick.up`, `joystick.down`,
+`joystick.left` and `joystick.right`. Give the whole joystick to `Toy` (e.g.
+`Toy([button_a, joystick])`) and it watches all four directions. You can also
+use one direction wherever a trigger is expected, for example as an
+instruction's target: `ACTIONS_A[0].set_data("target", joystick.up)`. See
+`examples/peripherals/joystick_example.py`.
 
 ### Actions (`lib/action_object`)
 
@@ -172,6 +180,7 @@ change the pins there.
 | Button B | GP17 | as above |
 | Button / toggle switch C | GP18 | as above |
 | IR sensor / 4th button | GP19 | |
+| Joystick (4 switches) | GP21 = up, GP20 = down, GP26 = left, GP27 = right | Each switch between its pin and GND (common wire to GND). Only used in `examples/peripherals/joystick_example.py`. |
 | Ping sensor (HC-SR04) | GP4 = trig, GP5 = echo | The Pico's pins are 3.3V. Use a 3.3V-compatible sensor (e.g. HC-SR04P), or a voltage divider on the echo pin. |
 | Servo | GP12 | Power the servo from 5V (VBUS), not 3.3V |
 | NeoPixel (WS2812) strip | GP27 (GP20 in `options_correct_incorrect_example.py`) | |
