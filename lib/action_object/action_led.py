@@ -4,11 +4,11 @@ import digitalio
 
 # A simple action class for an LED that turns on for the duration of the action
 class ActionLED(Action):
-    def __init__(self, ledPin):
-        self.led = digitalio.DigitalInOut(ledPin)
+    def __init__(self, pin):
+        self.led = digitalio.DigitalInOut(pin)
         self.led.direction = digitalio.Direction.OUTPUT
         self.led.value = False
-        super().__init__(name="LEDPin" + str(ledPin).replace('board.',''))
+        super().__init__(name="LEDPin" + str(pin).replace('board.',''))
 
     # Turn the LED on when action starts
     def on_start(self):

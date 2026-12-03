@@ -97,6 +97,10 @@ class ColorCycle(Animation):
     def __init__(self, pixel_object, speed, colors=((255, 0, 0),), name=None, start_color=0): super().__init__(pixel_object)
 module("adafruit_led_animation")
 module("adafruit_led_animation.animation", Animation=Animation)
+module("adafruit_led_animation.color", RED=(255, 0, 0), YELLOW=(255, 150, 0), ORANGE=(255, 40, 0), GREEN=(0, 255, 0),
+       TEAL=(0, 255, 120), CYAN=(0, 255, 255), BLUE=(0, 0, 255), PURPLE=(180, 0, 255), MAGENTA=(255, 0, 20),
+       WHITE=(255, 255, 255), BLACK=(0, 0, 0), GOLD=(255, 222, 30), PINK=(242, 90, 255), AQUA=(50, 255, 255),
+       JADE=(0, 255, 40), AMBER=(255, 100, 0), OLD_LACE=(253, 245, 230))
 for cls in [Solid, Blink, Chase, Comet, Pulse, Rainbow, ColorCycle]:
     module("adafruit_led_animation.animation." + cls.__name__.lower(), **{cls.__name__: cls})
 
