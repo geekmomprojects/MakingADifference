@@ -1,4 +1,4 @@
-# Toy Code Builder (first version)
+# Toy Code Builder
 
 A web page where you snap blocks together to make the `code.py` for a toy,
 instead of writing the Python by hand. The page shows the Python as you
@@ -17,15 +17,38 @@ The builder is then at
 
 ## Using it
 
-1. **Hardware:** add the MP3 player and LED strip, if the toy has them, and
-   pick their pins.
-2. **Actions:** add a block for each sound, animation or LED, and give it a
-   name.
-3. **Buttons:** add a button and pick its pin. Put "play together" groups
-   inside it, and put actions inside each group. Each press plays the next
+Each block is one line of `code.py`, and reads like it. The first row is the
+Python class and the variable it's stored in (`ActionSound  song_1`). The other
+rows are the class's parameters, using the library's parameter names
+(`track_num: 1`). Names must work as Python variable names: as you type,
+letters become lower case and spaces become `_`.
+
+1. **Hardware:** add the shared devices the toy has: MP3 players (up to two,
+   on different UARTs), LED strips and servos. Name each one and pick its pins.
+2. **Actions:** make a block for each sound, sound sequence, animation,
+   servo motion or LED, and give it a name. Then drop oval "use" blocks for
+   those actions into the oval slots of `ActionGroup` blocks. A group always
+   has one empty slot at the end, so there's room for another action, and
+   the slots close up when an action is taken out. A group can go straight inside a
+   trigger, or sit on its own so that several triggers can use it with "use
+   group" blocks.
+3. **Triggers:** add buttons, switches, sensors or a joystick, pick their
+   pins, and put action groups inside them. Each activation plays the next
    group.
-4. When **Problems** is empty, click **Download code.py** and copy it to the
+4. **How it runs:** a toy by default. For an instruction game, add the
+   `InstructionGame` block and choose its `instruction_trigger`. Each of that
+   trigger's groups then shows a `target` row: choose which trigger it asks for.
+5. When **Problems** is empty, click **Download code.py** and copy it to the
    CIRCUITPY drive, along with the files listed under **Files for the Pico**.
+
+Parameters that are rarely changed, like `random_actions` and
+`allow_restart`, are hidden until you click the block's **(+)**. One that's
+been changed from its default stays visible, so a block never hides a
+setting that affects the toy. A sound sequence has one row per track: its
+**(+)** adds a track and **(−)** removes one.
+
+Hovering over a block shows the code it becomes. Right-click a block and
+choose **More info** for an explanation of it and its parameters.
 
 To change a toy later, click **Open code.py…** and pick its `code.py`. The
 builder reads the line at the end of the file to get the blocks back.
@@ -34,12 +57,18 @@ Changes made to the Python by hand don't come back into the blocks.
 The builder remembers the blocks between visits, in the browser on that
 computer only.
 
-## What's in this first version
+## What it covers
 
-Buttons, sounds (MP3 player), LED-strip animations (Solid, Blink, Chase,
-Comet, Pulse, Rainbow), single LEDs, action groups and `Toy`. Not yet:
-the instruction game, servos, the ping sensor, the joystick and the toggle
-switch.
+- **Hardware:** up to two MP3 players, and any number of LED strips and servos.
+- **Actions:** `ActionSound`, `ActionSoundSequence`, `ActionAnimation`
+  (Solid, Blink, Chase, Comet, Pulse, Rainbow, with the Adafruit library's
+  named colours), `ActionServo`, `ActionLED`, and `ActionGroup` (inside a
+  trigger, or on its own and shared between triggers).
+- **Triggers:** `ButtonTrigger`, `IrTrigger`, `ToggleTrigger`,
+  `ToggleSwitch`, `PingTrigger` and `Joystick`.
+- **How it runs:** `Toy` or `InstructionGame`.
+- **Boards:** the Raspberry Pi Pico. Other boards can be added in
+  `catalog.js` (see below).
 
 ## Files
 
@@ -47,7 +76,7 @@ switch.
 |---|---|
 | `index.html`, `style.css`, `app.js` | The page and its buttons |
 | `catalog.js` | Facts the blocks use: pins, colours, animation patterns, files the Pico needs |
-| `blocks.js` | The blocks, and the workspace behaviour (unique names, free pins, renaming) |
+| `blocks.js` | The blocks, and the workspace behaviour (unique names, free pins, the next unused track for a new sound, renaming) |
 | `generator.js` | Turns the blocks into `code.py`, and checks for problems |
 | `samples.js` | The example toys |
 | `test/` | Tests (see below) |
@@ -77,6 +106,12 @@ the builder writes, the tests fail.
   pattern list, the import and the code all come from there. Then add a
   fake version of the class, with the same arguments, to
   `tests/desktop/run_with_fake_hardware.py`.
-- **A new kind of action or trigger:** add a block in `blocks.js` (and to
-  the toolbox there), then teach `generator.js` to write its code and its
-  import. Add it to an example in `samples.js` so the tests cover it.
+- **A new board:** add it to `boards` in `catalog.js`: its pins, its UART
+  pin pairs, and which pins to try first for each kind of hardware. It then
+  appears in the page's **Board** list.
+- **A new kind of action, device or trigger:** add its entry in
+  `catalog.js`, its block in `blocks.js` (and the toolbox there), then teach
+  `generator.js` to write its code. Label each parameter with its name in
+  the library, and put rarely used ones in the block's (+) row with their
+  library defaults. Add it to an example in `samples.js` so
+  the tests cover it.

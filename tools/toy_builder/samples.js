@@ -1,11 +1,11 @@
 // Example projects. The builder opens with the first one, so there's a
-// working toy to look at and change. The tests also generate code.py from
-// each of these and run it.
+// working toy to look at and change. Between them, the examples use every
+// kind of block, and the tests generate code.py from each one and run it.
 
 (function (root) {
   const ToyBuilder = root.ToyBuilder || (root.ToyBuilder = {});
 
-  // Helpers that build Blockly's saved-project format
+  // ---- Helpers that build Blockly's saved-project format ----
   function chainBlocks(list) {
     if (list.length === 0) return undefined;
     const [first, ...rest] = list;
@@ -14,52 +14,118 @@
     if (next) block.next = { block: next };
     return block;
   }
-  function group(seconds, actionNames) {
-    const block = { type: "group", fields: { SECONDS: seconds } };
-    const refs = chainBlocks(actionNames.map((n) => ({ type: "action_ref", fields: { ACTION: n } })));
-    if (refs) block.inputs = { ACTIONS: { block: refs } };
+  // use("sound", "song_1") -> a "use a sound" block
+  const use = (family, name) => ({ type: `use_${family}`, fields: { ACTION: name } });
+  // useGroup("celebrate") -> a "use group" block
+  const useGroup = (name) => ({ type: "use_group", fields: { GROUP: name } });
+  function group(name, seconds, uses, target) {
+    const block = { type: "group", fields: { NAME: name, SECONDS: seconds } };
+    if (target) block.fields.TARGET = target;
+    // One oval slot per action, plus the empty one at the end
+    block.extraState = { actions: uses.length + 1 };
+    block.inputs = Object.fromEntries(uses.map((u, i) => ["ACTION" + i, { block: u }]));
     return block;
   }
-  function button(x, y, name, pin, groups, order = "in_order", restart = "next") {
-    const block = { type: "trigger_button", x, y, fields: { NAME: name, PIN: pin, ORDER: order, RESTART: restart } };
-    const chained = chainBlocks(groups);
-    if (chained) block.inputs = { GROUPS: { block: chained } };
+  // A trigger block. slots: { GROUPS: [...groups] } (or ON/OFF, UP/DOWN/LEFT/RIGHT)
+  function trigger(type, fields, slots) {
+    const block = { type, fields: Object.assign({}, fields), inputs: {} };
+    for (const [input, groups] of Object.entries(slots)) {
+      const chained = chainBlocks(groups);
+      if (chained) block.inputs[input] = { block: chained };
+    }
     return block;
   }
-  function project(blocks) {
-    return { format: "toy-builder", version: 1, workspace: { blocks: { languageVersion: 0, blocks } } };
-  }
+  // A sound sequence: rows of [track, seconds]
+  const sequence = (name, player, rows) => ({ type: "act_sequence", extraState: { tracks: rows.length },
+    fields: Object.assign({ NAME: name, DEVICE: player }, ...rows.map(([t, s], i) => ({ ["TRACK" + i]: t, ["SECONDS" + i]: s }))) });
+  const project = (blocks) => ({ format: "toy-builder", version: 4, board: "pico", workspace: { blocks: { languageVersion: 0, blocks } } });
 
   ToyBuilder.samples = {
     "Sounds and lights": project([
-      { type: "hw_mp3",   x: 20, y: 20,  fields: { UART: "GP8,GP9" } },
-      { type: "hw_strip", x: 20, y: 80,  fields: { PIN: "GP27", COUNT: 9, BRIGHTNESS: 0.2 } },
-      { type: "act_sound", x: 20, y: 190, fields: { NAME: "song 1", TRACK: 1, STOP: 0 } },
-      { type: "act_sound", x: 20, y: 270, fields: { NAME: "song 2", TRACK: 2, STOP: 0 } },
-      { type: "act_animation", x: 20, y: 350, fields: { NAME: "blue chase", PATTERN: "Chase", COLOUR: "blue", SPEED: 0.1 } },
-      { type: "act_animation", x: 20, y: 430, fields: { NAME: "rainbow", PATTERN: "Rainbow", COLOUR: "red", SPEED: 0.05 } },
-      { type: "act_led", x: 20, y: 510, fields: { NAME: "light", PIN: "LED" } },
-      button(520, 20, "A", "GP16", [group(5, ["song 1", "blue chase"]), group(8, ["song 2", "rainbow"])]),
-      button(520, 330, "B", "GP17", [group(3, ["light", "rainbow"])], "in_order", "stop"),
+      { type: "hw_mp3", fields: { NAME: "mp3_player", UART: "GP8,GP9" } },
+      { type: "hw_strip", fields: { NAME: "eyes", PIN: "GP27", COUNT: 9, BRIGHTNESS: 0.2 } },
+      { type: "act_sound", fields: { NAME: "song_1", DEVICE: "mp3_player", TRACK: 1, DURATION: 0 } },
+      { type: "act_sound", fields: { NAME: "song_2", DEVICE: "mp3_player", TRACK: 2, DURATION: 0 } },
+      { type: "act_animation", fields: { NAME: "blue_chase", DEVICE: "eyes", PATTERN: "Chase", COLOUR: "BLUE", SPEED: 0.1 } },
+      { type: "act_animation", fields: { NAME: "rainbow", DEVICE: "eyes", PATTERN: "Rainbow", COLOUR: "RED", SPEED: 0.05 } },
+      { type: "act_led", fields: { NAME: "light", PIN: "LED" } },
+      // A group on its own, used by both buttons
+      group("celebrate", 8, [use("sound", "song_2"), use("animation", "rainbow")]),
+      trigger("trigger_button", { NAME: "button_a", PIN: "GP16" }, {
+        GROUPS: [group("chase_song", 5, [use("sound", "song_1"), use("animation", "blue_chase")]), useGroup("celebrate")],
+      }),
+      trigger("trigger_button", { NAME: "button_b", PIN: "GP17", ALLOW_RESTART: "False" }, {
+        GROUPS: [group("glow", 3, [use("led", "light"), use("animation", "rainbow")]), useGroup("celebrate")],
+      }),
+      { type: "toy_run" },
     ]),
 
-    "Two buttons, LED only": project([
-      { type: "act_led", x: 20, y: 20, fields: { NAME: "light", PIN: "LED" } },
-      button(20, 100, "A", "GP16", [group(2, ["light"])]),
-      button(20, 300, "B", "GP17", [group(5, ["light"])]),
+    "Press the right button (game)": project([
+      { type: "hw_mp3", fields: { NAME: "mp3_player", UART: "GP8,GP9" } },
+      { type: "hw_strip", fields: { NAME: "lights", PIN: "GP27", COUNT: 9, BRIGHTNESS: 0.2 } },
+      { type: "act_sound", fields: { NAME: "press_red", DEVICE: "mp3_player", TRACK: 1, DURATION: 0 } },
+      { type: "act_sound", fields: { NAME: "press_blue", DEVICE: "mp3_player", TRACK: 2, DURATION: 0 } },
+      { type: "act_sound", fields: { NAME: "you_pressed_red", DEVICE: "mp3_player", TRACK: 3, DURATION: 0 } },
+      { type: "act_sound", fields: { NAME: "you_pressed_blue", DEVICE: "mp3_player", TRACK: 4, DURATION: 0 } },
+      { type: "act_sound", fields: { NAME: "try_again", DEVICE: "mp3_player", TRACK: 5, DURATION: 0 } },
+      { type: "act_animation", fields: { NAME: "red_chase", DEVICE: "lights", PATTERN: "Chase", COLOUR: "RED", SPEED: 0.1 } },
+      { type: "act_animation", fields: { NAME: "blue_chase", DEVICE: "lights", PATTERN: "Chase", COLOUR: "BLUE", SPEED: 0.1 } },
+      { type: "act_animation", fields: { NAME: "rainbow", DEVICE: "lights", PATTERN: "Rainbow", COLOUR: "RED", SPEED: 0.05 } },
+      trigger("trigger_button", { NAME: "button_a", PIN: "GP16", RANDOM: "True" }, {
+        GROUPS: [group("ask_red", 4, [use("sound", "press_red")], "button_red"),
+                 group("ask_blue", 4, [use("sound", "press_blue")], "button_blue")],
+      }),
+      trigger("trigger_button", { NAME: "button_red", PIN: "GP17" }, {
+        GROUPS: [group("red_correct", 4, [use("sound", "you_pressed_red"), use("animation", "red_chase")])],
+      }),
+      trigger("trigger_button", { NAME: "button_blue", PIN: "GP18" }, {
+        GROUPS: [group("blue_correct", 4, [use("sound", "you_pressed_blue"), use("animation", "blue_chase")])],
+      }),
+      { type: "game_run", fields: { INSTRUCTIONS: "button_a" },
+        inputs: { WRONG: { block: group("wrong_answer", 3, [use("sound", "try_again"), use("animation", "rainbow")]) } } },
     ]),
 
-    "Every animation": project([
-      { type: "hw_strip", x: 20, y: 20, fields: { PIN: "GP27", COUNT: 12, BRIGHTNESS: 0.3 } },
-      { type: "hw_mp3",   x: 20, y: 120, fields: { UART: "GP4,GP5" } },
-      { type: "act_animation", x: 20, y: 200, fields: { NAME: "solid red",    PATTERN: "Solid",   COLOUR: "red",    SPEED: 0.1 } },
-      { type: "act_animation", x: 20, y: 280, fields: { NAME: "green blink",  PATTERN: "Blink",   COLOUR: "green",  SPEED: 0.5 } },
-      { type: "act_animation", x: 20, y: 360, fields: { NAME: "purple comet", PATTERN: "Comet",   COLOUR: "purple", SPEED: 0.05 } },
-      { type: "act_animation", x: 20, y: 440, fields: { NAME: "pink pulse",   PATTERN: "Pulse",   COLOUR: "pink",   SPEED: 0.1 } },
-      { type: "act_sound",     x: 20, y: 520, fields: { NAME: "beep", TRACK: 7, STOP: 1.5 } },
-      button(520, 20, "A", "GP16",
-        [group(3, ["solid red", "beep"]), group(3, ["green blink"]), group(4.5, ["purple comet"]), group(3, ["pink pulse"])],
-        "random", "next"),
+    "Two strips, a servo and a joystick": project([
+      { type: "hw_mp3", fields: { NAME: "mp3_player", UART: "GP8,GP9" } },
+      { type: "hw_strip", fields: { NAME: "eyes", PIN: "GP28", COUNT: 12, BRIGHTNESS: 0.3 } },
+      { type: "hw_strip", fields: { NAME: "base", PIN: "GP22", COUNT: 30, BRIGHTNESS: 0.2 } },
+      { type: "hw_servo", fields: { NAME: "arm", PIN: "GP12" } },
+      { type: "act_animation", fields: { NAME: "red_comet", DEVICE: "eyes", PATTERN: "Comet", COLOUR: "RED", SPEED: 0.05 } },
+      { type: "act_animation", fields: { NAME: "base_rainbow", DEVICE: "base", PATTERN: "Rainbow", COLOUR: "RED", SPEED: 0.05 } },
+      { type: "act_animation", fields: { NAME: "green_pulse", DEVICE: "base", PATTERN: "Pulse", COLOUR: "GREEN", SPEED: 0.1 } },
+      { type: "act_servo", fields: { NAME: "wave", DEVICE: "arm", START: 20, END: 160, PERIOD: 3 } },
+      { type: "act_servo", fields: { NAME: "nod", DEVICE: "arm", START: 80, END: 110, PERIOD: 1 } },
+      sequence("tune", "mp3_player", [[1, 2], [2, 2], [3, 2]]),
+      group("nod_only", 2, [use("servo", "nod")]),
+      trigger("trigger_joystick", { NAME: "joystick", UP_PIN: "GP21", DOWN_PIN: "GP20", LEFT_PIN: "GP26", RIGHT_PIN: "GP27" }, {
+        UP:   [group("wave_hello", 4, [use("servo", "wave"), use("animation", "red_comet")])],
+        DOWN: [group("nod_rainbow", 4, [use("servo", "nod"), use("animation", "base_rainbow")])],
+        LEFT: [group("sing", 7, [use("sound", "tune"), use("animation", "green_pulse")])],
+        RIGHT: [useGroup("nod_only")],
+      }),
+      trigger("trigger_switch", { NAME: "switch_d", PIN: "GP15" }, {
+        ON:  [group("light_show", 5, [use("animation", "red_comet"), use("animation", "base_rainbow")])],
+        OFF: [useGroup("nod_only")],
+      }),
+    ]),
+
+    "Every kind of trigger": project([
+      { type: "hw_mp3", fields: { NAME: "mp3_player", UART: "GP0,GP1" } },
+      { type: "hw_mp3", fields: { NAME: "voice", UART: "GP8,GP9" } },
+      { type: "act_sound", fields: { NAME: "beep", DEVICE: "mp3_player", TRACK: 7, DURATION: 1.5 } },
+      { type: "act_sound", fields: { NAME: "boop", DEVICE: "mp3_player", TRACK: 8, DURATION: 0 } },
+      { type: "act_sound", fields: { NAME: "hello", DEVICE: "voice", TRACK: 1, DURATION: 0 } },
+      { type: "act_led", fields: { NAME: "light", PIN: "LED" } },
+      { type: "act_led", fields: { NAME: "red_led", PIN: "GP2" } },
+      trigger("trigger_button", { NAME: "button_a", PIN: "GP16" }, { GROUPS: [group("blink", 2, [use("led", "light")])] }),
+      trigger("trigger_ir", { NAME: "ir_sensor", PIN: "GP19" }, { GROUPS: [group("beep_red", 2, [use("sound", "beep"), use("led", "red_led")])] }),
+      trigger("trigger_toggle", { NAME: "toggle_c", PIN: "GP18", TOGGLE_BOTH: "False" }, { GROUPS: [group("boop_only", 3, [use("sound", "boop")])] }),
+      trigger("trigger_ping", { NAME: "ping_sensor", TRIG: "GP4", ECHO: "GP5", CUTOFF: 10, RANDOM: "True" }, {
+        GROUPS: [group("beep_only", 2, [use("sound", "beep")]), group("boop_hello", 2, [use("sound", "boop"), use("sound", "hello"), use("led", "light")])],
+      }),
+      trigger("trigger_switch", { NAME: "switch_d", PIN: "GP15" }, {
+        ON: [group("red_on", 2, [use("led", "red_led")])], OFF: [useGroup("blink")],
+      }),
     ]),
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);

@@ -105,6 +105,21 @@ body.resizing { cursor: col-resize; user-select: none; }
 .help li { margin-top: 0.35rem; font-size: 0.9rem; }
 .help p { font-size: 0.9rem; margin: 0.6rem 0 0; }
 
+/* ---- Blocks: the Python class name on each block ----
+   (Same font as the rest of the block: Blockly measures labels in its own
+   font, so a different font here would be cut off or leave gaps.) */
+.blocklyText.tbClass { fill: #ffffff; opacity: 0.8; }
+
+/* ---- The "More info" window ---- */
+.info-dialog {
+  max-width: min(34rem, calc(100vw - 32px)); border: 1px solid var(--line); border-radius: 10px;
+  padding: 1.1rem 1.25rem; background: var(--surface); color: var(--fg); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+}
+.info-dialog::backdrop { background: rgba(20, 30, 25, 0.35); }
+.info-dialog h2 { font-size: 1.05rem; margin-bottom: 0.25rem; }
+.info-dialog p { margin: 0.6rem 0 0; font-size: 0.92rem; }
+.info-dialog form { margin-top: 1rem; text-align: right; }
+
 /* ---- Narrow screens: blocks on top, panels below ---- */
 @media (max-width: 900px) {
   body { height: auto; }

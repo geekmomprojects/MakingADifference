@@ -52,6 +52,24 @@
     el.appendChild(title);
   }
 
+  // ---------- "More info" window (right-click a block) ----------
+  const infoDialog = $("info-dialog");
+  ToyBuilder.showInfo = function (title, text) {
+    $("info-title").textContent = title;
+    const body = $("info-text");
+    body.innerHTML = "";
+    for (const para of text.split("\n\n")) {
+      const p = document.createElement("p");
+      para.split("\n").forEach((lineText, i) => {
+        if (i > 0) p.appendChild(document.createElement("br"));
+        p.appendChild(document.createTextNode(lineText));
+      });
+      body.appendChild(p);
+    }
+    if (infoDialog.showModal) infoDialog.showModal(); else infoDialog.setAttribute("open", "");
+  };
+  infoDialog.addEventListener("click", (e) => { if (e.target === infoDialog) infoDialog.close(); });   // click outside to close
+
   // ---------- Resizing the side panel by dragging the bar ----------
   const layout = document.querySelector(".layout");
   const splitter = $("splitter");
@@ -160,12 +178,17 @@
     pending = setTimeout(update, 150);
   });
 
-  // Lay out an example's blocks using their real sizes: hardware and actions
-  // in a column on the left, buttons in a column to their right.
+  // Lay out an example's blocks using their real sizes: hardware, actions and
+  // groups on their own in a column on the left, triggers and "how it runs"
+  // to their right.
   function arrange() {
-    const tops = ws.getTopBlocks(true);
-    const left = tops.filter((b) => b.type !== "trigger_button");
-    const right = tops.filter((b) => b.type === "trigger_button");
+    // Blocks that changed shape while loading are redrawn later; draw them
+    // now, so their sizes are right.
+    if (Blockly.renderManagement && Blockly.renderManagement.triggerQueuedRenders) Blockly.renderManagement.triggerQueuedRenders(ws);
+    const tops = ws.getTopBlocks(false);          // in the order the example lists them
+    const isLeft = (b) => ToyBuilder.DEVICE_TYPES.includes(b.type) || ToyBuilder.ACTION_TYPES.includes(b.type) || b.type === "group";
+    const left = tops.filter(isLeft);
+    const right = tops.filter((b) => !isLeft(b));
     let y = 20, widest = 0;
     for (const b of left) {
       b.moveTo(new Blockly.utils.Coordinate(20, y));
@@ -182,10 +205,24 @@
 
   function load(project, isExample) {
     ToyBuilder.loadProject(ws, project);
+    $("board-select").value = ToyBuilder.board;
     if (isExample) arrange();
     ws.scrollCenter();
     update();
   }
+
+  // ---------- Board ----------
+  const boardSelect = $("board-select");
+  for (const [key, board] of Object.entries(ToyBuilder.catalog.boards)) {
+    const option = document.createElement("option");
+    option.value = key;
+    option.textContent = board.label;
+    boardSelect.appendChild(option);
+  }
+  boardSelect.addEventListener("change", () => {
+    ToyBuilder.board = boardSelect.value;
+    update();
+  });
 
   // ---------- Buttons ----------
   const select = $("example-select");

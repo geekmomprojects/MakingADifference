@@ -5,156 +5,446 @@
 //   problems - [{ level: "error" | "warning", text }]. Errors stop the toy
 //              from working; warnings are worth a look but don't.
 //   files    - the files the toy needs in the Pico's lib folder
+//
+// ToyBuilder.codeHint(block) returns the code one block becomes (for its tooltip).
+//
+// The names on the blocks are already Python names, so the code uses them as
+// they are. Parameters are passed by keyword (track_num=1), so the code uses
+// the same words as the blocks.
 
 (function (root) {
   const ToyBuilder = root.ToyBuilder || (root.ToyBuilder = {});
   const catalog = ToyBuilder.catalog;
+  const NONE = () => ToyBuilder.NONE;
 
-  const PYTHON_RESERVED = new Set([
-    "False", "None", "True", "and", "as", "assert", "async", "await", "break", "class", "continue",
+  // Names that can't be used for things in code.py: Python's own words, and
+  // names the generated code already uses.
+  const PYTHON_WORDS = new Set([
+    "false", "none", "true", "and", "as", "assert", "async", "await", "break", "class", "continue",
     "def", "del", "elif", "else", "except", "finally", "for", "from", "global", "if", "import", "in",
     "is", "lambda", "nonlocal", "not", "or", "pass", "raise", "return", "try", "while", "with", "yield",
-    // names the generated code already uses
-    "board", "busio", "neopixel", "player", "pixels", "toy", "time",
   ]);
-
-  // "Blue Chase!" -> "blue_chase"
-  function identifier(name) {
-    let id = String(name || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
-    if (!id) return "";
-    if (/^[0-9]/.test(id)) id = "action_" + id;
-    if (PYTHON_RESERVED.has(id)) id = id + "_action";
-    return id;
-  }
-  ToyBuilder.identifier = identifier;
-
-  const number = (n) => String(Number(n));
-  const colourTuple = (name) => {
-    const entry = catalog.ledColours.find(([n]) => n === name) || catalog.ledColours[0];
-    return `(${entry[1].join(", ")})`;
+  const USED_NAMES = {
+    board: "the board's pins", busio: "the busio library", pwmio: "the pwmio library", neopixel: "the neopixel library",
+    servo: "the servo library", toy: "the Toy", game: "the InstructionGame",
   };
+
+  const CONST = (name) => String(name).toUpperCase();
+  const number = (n) => String(Number(n));
   const pinValue = (pin) => `board.${pin}`;
 
-  // Statement blocks chained one after another inside an input
-  function chain(block, inputName) {
-    const result = [];
-    let child = block.getInputTargetBlock(inputName);
-    while (child) {
-      if (child.isEnabled()) result.push(child);
-      child = child.getNextBlock();
-    }
-    return result;
+  // Statement blocks chained inside an input (enabled ones only)
+  const chain = (block, inputName) => ToyBuilder.chainOf(block, inputName).filter((b) => b.isEnabled());
+
+  // The value of a dropdown that names another block, or "..." if none is picked
+  const listed = (block, field) => {
+    const v = block.getFieldValue(field);
+    return v && v !== NONE() ? v : "...";
+  };
+
+  // ---------- Code for single blocks (shared by generate() and codeHint()) ----------
+
+  function trackRows(block) {
+    const rows = [];
+    for (let i = 0; i < (block.trackCount || 0); i++) rows.push([Number(block.getFieldValue("TRACK" + i)), Number(block.getFieldValue("SECONDS" + i))]);
+    return rows;
   }
 
+  function actionCode(block) {
+    const name = block.getFieldValue("NAME");
+    switch (block.type) {
+      case "act_sound": {
+        const stop = Number(block.getFieldValue("DURATION"));
+        return `ActionSound(player=${listed(block, "DEVICE")}, track_num=${number(block.getFieldValue("TRACK"))}${stop > 0 ? `, track_duration=${number(stop)}` : ""})`;
+      }
+      case "act_sequence": {
+        const rows = trackRows(block);
+        return `ActionSoundSequence(player=${listed(block, "DEVICE")}, track_list=[${rows.map((r) => r[0]).join(", ")}], duration_list=[${rows.map((r) => number(r[1])).join(", ")}])`;
+      }
+      case "act_animation": {
+        const pattern = block.getFieldValue("PATTERN");
+        const info = catalog.animations[pattern];
+        const args = [`pixel_object=${listed(block, "DEVICE")}`];
+        if (info.speed) args.push(`speed=${number(block.getFieldValue("SPEED"))}`);
+        if (info.colour) args.push(`color=${block.getFieldValue("COLOUR")}`);
+        return `ActionAnimation(animation=${pattern}(${args.join(", ")}))`;
+      }
+      case "act_servo":
+        return `ActionServo("${name}", servo_obj=${listed(block, "DEVICE")}, start_angle=${number(block.getFieldValue("START"))}, ` +
+          `end_angle=${number(block.getFieldValue("END"))}, period=${number(block.getFieldValue("PERIOD"))})`;
+      case "act_led":
+        return `ActionLED(pin=${CONST(name)}_PIN)`;
+    }
+    return "";
+  }
+
+  function deviceCode(block) {
+    const name = block.getFieldValue("NAME");
+    const C = CONST(name);
+    switch (block.type) {
+      case "hw_mp3":   return `${name} = DYPlayer(uart=busio.UART(${C}_TX_PIN, ${C}_RX_PIN, baudrate=9600))`;
+      case "hw_strip": return `${name} = neopixel.NeoPixel(pin=${C}_PIN, n=${C}_NUM_PIXELS, brightness=${number(block.getFieldValue("BRIGHTNESS"))}, auto_write=False)`;
+      case "hw_servo": return `${name} = servo.Servo(pwmio.PWMOut(${C}_PIN, duty_cycle=2 ** 15, frequency=50))`;
+    }
+    return "";
+  }
+
+  // Pin settings for a block: [[constant name, value, comment]]
+  function pinSettings(block) {
+    const name = block.getFieldValue("NAME") || "";
+    const C = CONST(name);
+    const v = (f) => pinValue(block.getFieldValue(f));
+    switch (block.type) {
+      case "hw_mp3": {
+        const [tx, rx] = block.getFieldValue("UART").split(",");
+        return [[`${C}_TX_PIN`, pinValue(tx), `Pico TX -> ${name} RX`], [`${C}_RX_PIN`, pinValue(rx), `Pico RX <- ${name} TX`]];
+      }
+      case "hw_strip": return [[`${C}_PIN`, v("PIN"), `${name} data in`], [`${C}_NUM_PIXELS`, number(block.getFieldValue("COUNT")), `number of LEDs on ${name}`]];
+      case "hw_servo": return [[`${C}_PIN`, v("PIN"), `${name} signal`]];
+      case "act_led":  return [[`${C}_PIN`, v("PIN"), name]];
+      case "trigger_ping": return [[`${C}_TRIG_PIN`, v("TRIG"), `${name} trig`], [`${C}_ECHO_PIN`, v("ECHO"), `${name} echo`]];
+      case "trigger_joystick": return ["UP", "DOWN", "LEFT", "RIGHT"].map((d) => [`${C}_${d}_PIN`, v(`${d}_PIN`), `${name} ${d.toLowerCase()}`]);
+    }
+    if (catalog.triggers[block.type]) return [[`${C}_PIN`, v("PIN"), name]];
+    return [];
+  }
+
+  // The group names in each of a trigger's lists: [{ input, suffix, keyword, names }]
+  function triggerSlots(block) {
+    return catalog.triggers[block.type].slots.map(([input, suffix, keyword]) => ({
+      input, suffix, keyword,
+      blocks: chain(block, input),
+      names: chain(block, input).map((g) => (g.type === "use_group" ? listed(g, "GROUP") : g.getFieldValue("NAME"))),
+    }));
+  }
+
+  // The arguments of a trigger, as strings and { kw, items } lists
+  function triggerArgs(block, slots) {
+    const name = block.getFieldValue("NAME");
+    const C = CONST(name);
+    const args = [`"${name}"`];
+    switch (block.type) {
+      case "trigger_ping":
+        args.push(`trigger_pin=${C}_TRIG_PIN`, `echo_pin=${C}_ECHO_PIN`, `cutoff_distance=${number(block.getFieldValue("CUTOFF"))}`);
+        break;
+      case "trigger_joystick":
+        for (const d of ["up", "down", "left", "right"]) args.push(`${d}_pin=${C}_${d.toUpperCase()}_PIN`);
+        break;
+      default:
+        args.push(`pin=${C}_PIN`);
+    }
+    for (const s of slots) {
+      // A joystick direction with no groups is left out
+      if (block.type === "trigger_joystick" && s.names.length === 0) continue;
+      args.push({ kw: s.keyword, items: s.names });
+    }
+    // Optional parameters: only written when they aren't the library's default
+    for (const spec of block.optionalSpecs || []) {
+      const value = block.getFieldValue(spec.name);
+      if (String(value) !== String(spec.def)) args.push(`${spec.label}=${value}`);
+    }
+    return args;
+  }
+
+  // Render a call like  name = Class(arg, kw=[items])  over several lines
+  // when it's long. Each arg is a string, or { kw, items } for a list.
+  function renderCall(prefix, args) {
+    const flat = args.map((a) => (typeof a === "string" ? a : `${a.kw ? a.kw + "=" : ""}[${a.items.join(", ")}]`));
+    const oneLine = `${prefix}${flat.join(", ")})`;
+    if (oneLine.length <= 100) return [oneLine];
+    const pad = " ".repeat(prefix.length);
+    const lines = [];
+    let current = prefix;
+    args.forEach((a, i) => {
+      const end = i === args.length - 1 ? ")" : ",";
+      const text = flat[i];
+      const start = current === prefix ? prefix : pad;
+      if (typeof a !== "string" && (start + text).length > 100 && a.items.length > 1) {
+        const open = `${a.kw ? a.kw + "=" : ""}[`;
+        a.items.forEach((item, k) => {
+          const last = k === a.items.length - 1;
+          lines.push((k === 0 ? start + open : pad + " ".repeat(open.length)) + item + (last ? "]" + end : ","));
+        });
+      } else {
+        lines.push(start + text + end);
+      }
+      current = pad;
+    });
+    return lines;
+  }
+
+  // ---------- Tooltip code ----------
+  ToyBuilder.codeHint = function (block) {
+    try {
+      if (catalog.devices[block.type]) return deviceCode(block);
+      if (catalog.actions[block.type]) return `${block.getFieldValue("NAME")} = ${actionCode(block)}`;
+      if (block.type === "group") {
+        const refs = ToyBuilder.actionsIn(block).map((u) => listed(u, "ACTION"));
+        const name = block.getFieldValue("NAME");
+        let code = `${name} = ActionGroup(${[number(block.getFieldValue("SECONDS")), ...refs].join(", ")})`;
+        if (block.getInput("TARGET_ROW").isVisible()) {
+          const t = block.getFieldValue("TARGET");
+          code += `\n${name}.set_data("target", ${t && t !== NONE() ? t.replace("|", ".") : "..."})`;
+        }
+        return code;
+      }
+      if (Object.values(catalog.families).some((f) => f.useBlock === block.type)) return listed(block, "ACTION");
+      if (block.type === "use_group") return listed(block, "GROUP");
+      if (catalog.triggers[block.type]) {
+        return renderCall(`${block.getFieldValue("NAME")} = ${catalog.triggers[block.type].cls}(`, triggerArgs(block, triggerSlots(block))).join("\n");
+      }
+      if (block.type === "toy_run") return "toy = Toy(triggers=[...every trigger...])\ntoy.run()";
+      if (block.type === "game_run") {
+        const wrong = chain(block, "WRONG")[0];
+        const wrongName = wrong ? (wrong.type === "use_group" ? listed(wrong, "GROUP") : wrong.getFieldValue("NAME")) : null;
+        return `game = InstructionGame(instruction_trigger=${listed(block, "INSTRUCTIONS")}, triggers=[...every trigger...]` +
+          `${wrongName ? `, wrong_answer_group=${wrongName}` : ""})\ngame.run()`;
+      }
+    } catch (e) { /* a half-built block: no hint */ }
+    return "";
+  };
+
+  // ---------- The whole toy ----------
   ToyBuilder.generate = function (ws) {
     const problems = [];
     const error = (text) => problems.push({ level: "error", text });
     const warning = (text) => problems.push({ level: "warning", text });
+    const top = (type) => ws.getBlocksByType(type, true).filter((b) => b.isEnabled() && !b.getParent());
+    const ordered = ws.getTopBlocks(true).filter((b) => b.isEnabled());
+    const board = ToyBuilder.getBoard();
 
-    const enabled = (type) => ws.getBlocksByType(type, true).filter((b) => b.isEnabled() && !b.getParent());
-    const mp3s = enabled("hw_mp3");
-    const strips = enabled("hw_strip");
-    const sounds = enabled("act_sound");
-    const animations = enabled("act_animation");
-    const leds = enabled("act_led");
-    const buttons = enabled("trigger_button");
+    const mp3s = top("hw_mp3");
+    const strips = top("hw_strip");
+    const servos = top("hw_servo");
+    const actionBlocks = ordered.filter((b) => catalog.actions[b.type]);
+    const triggerBlocks = ordered.filter((b) => catalog.triggers[b.type]);
+    const toyRuns = top("toy_run");
+    const gameRuns = top("game_run");
 
-    // ---- Check the hardware ----
-    if (mp3s.length > 1) error("There's more than one MP3 player block. A toy can have only one MP3 player.");
-    if (strips.length > 1) error("There's more than one LED strip block. This version of the builder supports one LED strip.");
-    if (sounds.length > 0 && mp3s.length === 0) error(`Add an MP3 player block (in Hardware): the sound "${sounds[0].getFieldValue("NAME")}" needs one.`);
-    if (animations.length > 0 && strips.length === 0) error(`Add an LED strip block (in Hardware): the animation "${animations[0].getFieldValue("NAME")}" needs one.`);
-    if (mp3s.length > 0 && sounds.length === 0) warning("The MP3 player isn't used by any sound.");
-    if (strips.length > 0 && animations.length === 0) warning("The LED strip isn't used by any animation.");
-
-    // ---- Check the actions ----
-    const actions = new Map();        // name -> { block, id }
-    const idsSeen = new Map();        // python identifier -> name
-    for (const block of [...sounds, ...animations, ...leds]) {
-      const name = block.getFieldValue("NAME").trim();
-      const id = identifier(name);
-      if (!id) { error("An action has no name. Give it a name with at least one letter or number."); continue; }
-      if (actions.has(name) || idsSeen.has(id)) {
-        error(`Two actions are named "${name}"${idsSeen.has(id) && idsSeen.get(id) !== name ? ` (or "${idsSeen.get(id)}", which becomes the same name in Python)` : ""}. Give each action its own name.`);
-        continue;
-      }
-      actions.set(name, { block, id });
-      idsSeen.set(id, name);
+    // ---- Names: every named thing is a Python variable ----
+    const owners = new Map();      // name -> description
+    const article = (word) => (/^(LED|MP3|[aeiou])/i.test(word) ? "an" : "a");
+    const cap = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+    function claimName(block, what) {
+      const name = block.getFieldValue("NAME");
+      if (PYTHON_WORDS.has(name)) { error(`${cap(what)} is named "${name}", which is a Python word. Give it another name.`); return null; }
+      if (USED_NAMES[name]) { error(`${cap(what)} is named "${name}", but code.py already uses that name for ${USED_NAMES[name]}. Give it another name.`); return null; }
+      if (owners.has(name)) { error(`Two blocks are named "${name}": ${owners.get(name)} and ${what}. Give each one its own name.`); return null; }
+      owners.set(name, what);
+      return { name, block };
     }
 
-    // ---- Check the buttons and what they play ----
-    if (buttons.length === 0) error("Add a button (in Buttons) so the toy has something to respond to.");
+    // ---- Hardware ----
+    const devices = new Map();       // name -> { name, block }
+    for (const b of [...mp3s, ...strips, ...servos]) {
+      const label = catalog.devices[b.type].label;
+      const d = claimName(b, `${article(label)} ${label}`);
+      if (d) devices.set(d.name, d);
+    }
+    // Each MP3 player needs its own UART
+    const uartOf = (b) => (board.uartPairs.find(([tx, rx]) => `${tx},${rx}` === b.getFieldValue("UART")) || [])[2];
+    for (let i = 0; i < mp3s.length; i++) {
+      for (let j = i + 1; j < mp3s.length; j++) {
+        if (uartOf(mp3s[i]) !== undefined && uartOf(mp3s[i]) === uartOf(mp3s[j])) {
+          error(`The MP3 players ${mp3s[i].getFieldValue("NAME")} and ${mp3s[j].getFieldValue("NAME")} both use UART${uartOf(mp3s[i])}. Choose pins from different UARTs for them.`);
+        }
+      }
+    }
+
+    // ---- Actions ----
+    const actions = new Map();       // name -> { name, block, family, deviceKey }
+    const actionLabel = (b) => `the ${catalog.families[catalog.actions[b.type].family].label} ${b.getFieldValue("NAME")}`;
+    for (const b of actionBlocks) {
+      const info = catalog.actions[b.type];
+      const familyLabel = catalog.families[info.family].label;
+      const a = claimName(b, `${article(familyLabel)} ${familyLabel}`);
+      if (!a) continue;
+      a.family = info.family;
+      a.deviceKey = null;
+      if (info.device) {
+        const deviceName = b.getFieldValue("DEVICE");
+        const kind = catalog.devices[info.device].label;
+        const device = devices.get(deviceName);
+        if (!deviceName || deviceName === NONE()) {
+          error(`${cap(actionLabel(b))} needs ${article(kind)} ${kind}: add one in Hardware, then pick it on the block.`);
+        } else if (!device || device.block.type !== info.device) {
+          error(`${cap(actionLabel(b))} uses the ${kind} ${deviceName}, but there's no ${kind} with that name.`);
+        } else {
+          a.deviceKey = `${info.device}:${deviceName}`;
+        }
+      }
+      if (b.type === "act_sequence") {
+        const rows = trackRows(b);
+        if (rows.length < 2) error(`${cap(actionLabel(b))} needs at least two tracks. (For one track, use ActionSound.)`);
+        a.totalSeconds = rows.reduce((sum, r) => sum + r[1], 0);
+      }
+      actions.set(a.name, a);
+    }
+
+    // ---- Action groups: on their own, inside triggers, and the wrong answer ----
     const usedActions = new Set();
-    const buttonIds = new Set();
-    const buttonInfo = [];
-    for (const block of buttons) {
-      const name = block.getFieldValue("NAME").trim();
-      const id = identifier(name);
-      const label = `Button ${name}`;
-      if (!id) { error("A button has no name. Give it a name, like A or B."); continue; }
-      if (buttonIds.has(id)) { error(`Two buttons are named "${name}". Give each button its own name.`); continue; }
-      buttonIds.add(id);
-
-      const groups = [];
-      for (const groupBlock of chain(block, "GROUPS")) {
-        const refs = [];
-        for (const ref of chain(groupBlock, "ACTIONS")) {
-          const actionName = ref.getFieldValue("ACTION");
-          if (actionName === ToyBuilder.NO_ACTIONS) { error(`A group in ${label} has an empty action. Make an action (in Actions) first, then pick it.`); continue; }
-          if (!actions.has(actionName)) { error(`${label} plays "${actionName}", but there's no action with that name.`); continue; }
-          if (refs.includes(actionName)) { warning(`A group in ${label} uses "${actionName}" twice. It only needs it once.`); continue; }
-          refs.push(actionName);
-          usedActions.add(actionName);
-        }
-        if (refs.length === 0) warning(`A group in ${label} has no actions in it, so it does nothing.`);
-
-        // Actions in the same group play at the same time, so two of them
-        // can't use the same device (e.g. two animations on the LED strip)
-        const byDevice = new Map();
-        for (const actionName of refs) {
-          const uses = catalog.actionKinds[actions.get(actionName).block.type].uses;
-          if (!uses) continue;
-          if (!byDevice.has(uses)) byDevice.set(uses, []);
-          byDevice.get(uses).push(`"${actionName}"`);
-        }
-        for (const [device, names] of byDevice) {
-          if (names.length > 1) {
-            const d = catalog.devices[device];
-            const list = names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
-            error(`A group in ${label} plays ${list} at the same time, but they ${names.length === 2 ? "both" : "all"} use ${d.name}, and ${d.why}. Put them in different groups.`);
-          }
-        }
-        groups.push({ seconds: groupBlock.getFieldValue("SECONDS"), refs });
+    const groups = new Map();        // name -> group
+    function readGroup(groupBlock) {
+      const g = claimName(groupBlock, "an action group");
+      if (!g) return null;
+      const where = `The group ${g.name}`;
+      const refs = [];
+      for (const use of ToyBuilder.actionsIn(groupBlock)) {
+        const actionName = use.getFieldValue("ACTION");
+        if (actionName === NONE()) { error(`${where} has an empty "use" block. Make an action (in Actions) first, then pick it.`); continue; }
+        const a = actions.get(actionName);
+        if (!a) { error(`${where} uses ${actionName}, but there's no action with that name.`); continue; }
+        if (refs.includes(a)) { warning(`${where} uses ${actionName} twice. It only needs it once.`); continue; }
+        refs.push(a);
+        usedActions.add(actionName);
       }
-      if (groups.length === 0) error(`${label} has no groups. Put a "play together" group inside it.`);
-      buttonInfo.push({ block, name, id, label, groups });
+      if (refs.length === 0) warning(`${where} has no actions in it, so it does nothing.`);
+
+      // Actions in one group play at the same time, so they can't share a device
+      const byDevice = new Map();
+      for (const a of refs) {
+        if (!a.deviceKey) continue;
+        if (!byDevice.has(a.deviceKey)) byDevice.set(a.deviceKey, []);
+        byDevice.get(a.deviceKey).push(a.name);
+      }
+      for (const [key, names] of byDevice) {
+        if (names.length < 2) continue;
+        const [type, deviceName] = key.split(":");
+        const device = catalog.devices[type];
+        const list = names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
+        error(`${where} plays ${list} at the same time, but they ${names.length === 2 ? "both" : "all"} use the ${device.label} ${deviceName}, and ${device.why}. Put them in different groups.`);
+      }
+
+      g.seconds = Number(groupBlock.getFieldValue("SECONDS"));
+      for (const a of refs) {
+        if (a.totalSeconds && g.seconds < a.totalSeconds) {
+          warning(`${where} lasts ${number(g.seconds)} seconds, but ${a.name} takes ${number(a.totalSeconds)} seconds to play all its tracks. Make the group longer to hear them all.`);
+        }
+      }
+      g.refs = refs;
+      g.users = 0;
+      g.code = `${g.name} = ActionGroup(${[number(g.seconds), ...refs.map((a) => a.name)].join(", ")})`;
+      groups.set(g.name, g);
+      return g;
+    }
+    // Groups on their own first, then the ones inside triggers and the game
+    const groupBlocks = [];
+    const collect = (b) => { if (b.type === "group" && b.isEnabled() && !groupBlocks.includes(b)) groupBlocks.push(b); };
+    for (const b of ordered) {
+      if (b.type === "group") { let g = b; while (g) { collect(g); g = g.getNextBlock(); } }
+    }
+    for (const b of ordered) {
+      if (catalog.triggers[b.type] || b.type === "game_run") for (const d of b.getDescendants(true)) collect(d);
+    }
+    groupBlocks.forEach(readGroup);
+
+    // A group block or "use group" block, as the group it means
+    function groupFor(b, where) {
+      if (b.type === "group") return groups.get(b.getFieldValue("NAME")) || null;
+      const name = b.getFieldValue("GROUP");
+      if (name === NONE()) { error(`${where} has an empty "use group" block. Make an action group first, then pick it.`); return null; }
+      const g = groups.get(name);
+      if (!g) error(`${where} uses the group ${name}, but there's no group with that name.`);
+      return g || null;
     }
 
-    for (const [name, a] of actions) {
-      if (!usedActions.has(name)) warning(`The action "${name}" isn't used by any button.`);
-      if (a.id.startsWith("button_") && buttonIds.has(a.id.slice("button_".length))) {
-        error(`The action "${name}" has the same name as a button. Give it a different name.`);
+    // ---- Triggers ----
+    const triggers = [];
+    for (const b of triggerBlocks) {
+      const info = catalog.triggers[b.type];
+      const t = claimName(b, `${article(info.cls)} ${info.cls}`);
+      if (!t) continue;
+      t.info = info;
+      t.slots = triggerSlots(b);
+      for (const s of t.slots) {
+        s.groups = s.blocks.map((g) => groupFor(g, t.name)).filter(Boolean);
+        s.groups.forEach((g) => { g.users += 1; });
       }
+      const total = t.slots.reduce((n, s) => n + s.blocks.length, 0);
+      if (total === 0) error(`${t.name} has no action groups. Put an ActionGroup block (or a "use group" block) inside it.`);
+      if (b.type === "trigger_switch") {
+        for (const s of t.slots) if (s.blocks.length === 0 && total > 0) warning(`${t.name} does nothing when switched ${s.suffix}.`);
+      }
+      triggers.push(t);
     }
 
-    // ---- Check pins ----
+    // ---- Pins ----
     const pinUsers = new Map();
     const usePin = (pin, who) => { if (!pinUsers.has(pin)) pinUsers.set(pin, []); pinUsers.get(pin).push(who); };
-    for (const b of mp3s) { const [tx, rx] = b.getFieldValue("UART").split(","); usePin(tx, "the MP3 player"); usePin(rx, "the MP3 player"); }
-    for (const b of strips) usePin(b.getFieldValue("PIN"), "the LED strip");
-    for (const b of buttons) usePin(b.getFieldValue("PIN"), `Button ${b.getFieldValue("NAME")}`);
-    for (const b of leds) usePin(b.getFieldValue("PIN"), `the LED "${b.getFieldValue("NAME")}"`);
+    for (const b of mp3s) b.getFieldValue("UART").split(",").forEach((p) => usePin(p, b.getFieldValue("NAME")));
+    for (const b of [...strips, ...servos, ...actionBlocks, ...triggerBlocks]) {
+      const fields = Object.keys(ToyBuilder.PIN_FIELDS[b.type] || {});
+      for (const f of fields) {
+        const part = fields.length > 1 ? ` (${f.replace("_PIN", "").toLowerCase()})` : "";
+        usePin(b.getFieldValue(f), `${b.getFieldValue("NAME")}${part}`);
+      }
+    }
     for (const [pin, users] of pinUsers) {
-      if (users.length > 1) {
-        const where = pin === "LED" ? "the built-in LED" : `pin ${pin}`;
-        error(`${where} is used by ${users.join(" and ")}. Each pin can only be used once.`);
+      if (users.length > 1) error(`${pin === "LED" ? "The built-in LED" : `Pin ${pin}`} is used by ${users.join(" and ")}. Each pin can only be used once.`);
+    }
+
+    // ---- How it runs ----
+    let game = null;
+    if (toyRuns.length + gameRuns.length > 1) error('Use only one "how it runs" block: Toy or InstructionGame.');
+    if (gameRuns.length > 0) {
+      const g = gameRuns[0];
+      const instrName = g.getFieldValue("INSTRUCTIONS");
+      const instr = triggers.find((t) => t.name === instrName);
+      game = { block: g, instr: null, wrong: null, targets: [] };
+      if (!instrName || instrName === NONE()) {
+        error("Choose the instruction_trigger in the InstructionGame block.");
+      } else if (!instr) {
+        error(`The InstructionGame's instruction_trigger is ${instrName}, but there's no trigger with that name.`);
+      } else {
+        game.instr = instr;
+        const targets = new Map();       // "joystick|up" -> { trigger, slot, text }
+        for (const t of triggers) {
+          for (const s of t.slots) targets.set(s.suffix ? `${t.name}|${s.suffix}` : t.name, { trigger: t, slot: s, text: s.suffix ? `${t.name}.${s.suffix}` : t.name });
+        }
+        const done = new Set();
+        for (const group of instr.slots[0].groups) {
+          if (done.has(group)) continue;
+          done.add(group);
+          const block = ws.getBlocksByType("group", false).find((b) => b.getFieldValue("NAME") === group.name);
+          const value = block.getFieldValue("TARGET");
+          const which = `The instruction ${group.name}`;
+          if (!value || value === NONE()) { error(`${which} doesn't have a target. Choose which trigger it asks for in its target row.`); continue; }
+          const target = targets.get(value);
+          if (!target) { error(`${which}'s target is ${value.replace("|", ".")}, but there's no trigger with that name.`); continue; }
+          if (target.trigger === instr) { error(`${which}'s target is ${instr.name} itself. It should be a different trigger.`); continue; }
+          if (target.trigger.block.type === "trigger_joystick" && target.slot.groups.length === 0) {
+            error(`${which}'s target is ${target.text}, but ${target.text} has no action groups, so it can't be activated. Give it a group.`);
+            continue;
+          }
+          if (target.slot.groups.length === 0) warning(`${which}'s target is ${target.text}, which has no action groups, so nothing plays when the user gets it right.`);
+          game.targets.push([group, target]);
+        }
+      }
+      const wrong = chain(g, "WRONG");
+      if (wrong.length > 1) error("The InstructionGame's wrong_answer_group can only be one group.");
+      if (wrong.length > 0) {
+        game.wrong = groupFor(wrong[0], "The InstructionGame's wrong_answer_group");
+        if (game.wrong) game.wrong.users += 1;
       }
     }
 
+    for (const g of groups.values()) if (g.users === 0) warning(`The group ${g.name} isn't used by any trigger. Use it with a "use group" block, or delete it.`);
+    for (const [name, a] of actions) {
+      if (!usedActions.has(name)) warning(`${cap(actionLabel(a.block))} isn't used in any group.`);
+    }
+    for (const [name, d] of devices) {
+      if (![...actions.values()].some((a) => a.deviceKey === `${d.block.type}:${name}`)) {
+        warning(`The ${catalog.devices[d.block.type].label} ${name} isn't used by any action.`);
+      }
+    }
+    if (triggers.length === 0) error("Add a trigger (in Triggers), like a button, so the toy has something to respond to.");
+
     // ---- Write the code ----
-    const mp3 = mp3s[0], strip = strips[0];
     const out = [];
     const line = (s = "") => out.push(s);
+    const usedActionTypes = new Set([...actions.values()].map((a) => a.block.type));
+    const usedTriggerTypes = new Set(triggers.map((t) => t.block.type));
+    const animationBlocks = [...actions.values()].filter((a) => a.block.type === "act_animation").map((a) => a.block);
 
     line("# code.py for a Making a Difference toy, made with the Toy Code Builder.");
     line("# To change the toy, open this file in the builder. (The builder reads the");
@@ -162,109 +452,91 @@
     line("# itself won't show up there.)");
     line();
     line("import board");
-    if (mp3) line("import busio");
-    if (strip) line("import neopixel");
-    const patterns = [...new Set(animations.map((b) => b.getFieldValue("PATTERN")))].sort();
+    if (mp3s.length) line("import busio");
+    if (servos.length) line("import pwmio");
+    if (strips.length) line("import neopixel");
+    if (servos.length) line("from adafruit_motor import servo");
+    const patterns = [...new Set(animationBlocks.map((b) => b.getFieldValue("PATTERN")))].sort();
     for (const p of patterns) line(`from ${catalog.animations[p].module} import ${p}`);
+    const colourNames = [...new Set(animationBlocks.filter((b) => catalog.animations[b.getFieldValue("PATTERN")].colour).map((b) => b.getFieldValue("COLOUR")))];
+    if (colourNames.length) line(`from adafruit_led_animation.color import ${colourNames.sort().join(", ")}`);
     line();
-    if (mp3) line("from dyplayer import DYPlayer");
-    if (sounds.length) line("from action_object.action_sound import ActionSound");
-    if (animations.length) line("from action_object.action_animation import ActionAnimation");
-    if (leds.length) line("from action_object.action_led import ActionLED");
+    if (mp3s.length) line("from dyplayer import DYPlayer");
+    for (const [type, info] of Object.entries(catalog.actions)) if (usedActionTypes.has(type)) line(`from ${info.module} import ${info.cls}`);
     line("from action_object.action_group import ActionGroup");
-    line("from trigger_object.button_trigger import ButtonTrigger");
-    line("from toy import Toy");
+    for (const [type, info] of Object.entries(catalog.triggers)) if (usedTriggerTypes.has(type)) line(`from ${info.module} import ${info.cls}`);
+    line(`from toy import ${game ? "InstructionGame" : "Toy"}`);
     line();
 
-    // Hardware settings
+    // Hardware settings: every pin in one place
     const settings = [];
-    for (const btn of buttonInfo) settings.push([`BUTTON_${btn.id.toUpperCase()}_PIN`, pinValue(btn.block.getFieldValue("PIN")), btn.label]);
-    for (const b of leds) {
-      const a = actions.get(b.getFieldValue("NAME").trim());
-      if (a) settings.push([`${a.id.toUpperCase()}_PIN`, pinValue(b.getFieldValue("PIN")), `LED "${b.getFieldValue("NAME").trim()}"`]);
+    for (const t of triggers) settings.push(...pinSettings(t.block));
+    for (const a of actions.values()) if (a.block.type === "act_led") settings.push(...pinSettings(a.block));
+    for (const d of devices.values()) settings.push(...pinSettings(d.block));
+    const constants = new Map();
+    for (const [n] of settings) constants.set(n, (constants.get(n) || 0) + 1);
+    for (const [n, count] of constants) if (count > 1) error(`Two blocks' names both make the pin setting ${n}. Rename one of them.`);
+    if (settings.length) {
+      line("### --- Hardware settings. Change these to match how your toy is wired.");
+      const w1 = Math.max(...settings.map((s) => s[0].length));
+      const w2 = Math.max(...settings.map((s) => s[1].length));
+      for (const [n, v, c] of settings) line(`${n.padEnd(w1)} = ${v.padEnd(w2)}  # ${c}`);
+      line();
     }
-    if (strip) {
-      settings.push(["PIXELS_PIN", pinValue(strip.getFieldValue("PIN")), "LED strip data in"]);
-      settings.push(["NUM_PIXELS", number(strip.getFieldValue("COUNT")), "Number of LEDs on the strip"]);
-    }
-    if (mp3) {
-      const [tx, rx] = mp3.getFieldValue("UART").split(",");
-      settings.push(["MP3_TX_PIN", pinValue(tx), "Pico TX -> MP3 player RX"]);
-      settings.push(["MP3_RX_PIN", pinValue(rx), "Pico RX <- MP3 player TX"]);
-    }
-    line("### --- Hardware settings. Change these to match how your toy is wired.");
-    const nameWidth = Math.max(...settings.map((s) => s[0].length), 0);
-    const valueWidth = Math.max(...settings.map((s) => s[1].length), 0);
-    for (const [n, v, c] of settings) line(`${n.padEnd(nameWidth)} = ${v.padEnd(valueWidth)}  # ${c}`);
-    line();
 
-    if (mp3 || strip) {
+    if (devices.size) {
       line("### --- Shared hardware");
-      if (mp3) line("player = DYPlayer(uart=busio.UART(MP3_TX_PIN, MP3_RX_PIN, baudrate=9600))");
-      if (strip) line(`pixels = neopixel.NeoPixel(PIXELS_PIN, NUM_PIXELS, brightness=${number(strip.getFieldValue("BRIGHTNESS"))}, auto_write=False)`);
+      for (const d of devices.values()) line(deviceCode(d.block));
       line();
     }
 
     if (actions.size) {
       line("### --- Actions");
-      const width = Math.max(...[...actions.values()].map((a) => a.id.length));
-      for (const [, a] of actions) {
-        const b = a.block;
-        let code;
-        if (b.type === "act_sound") {
-          const stop = Number(b.getFieldValue("STOP"));
-          code = `ActionSound(player, ${number(b.getFieldValue("TRACK"))}${stop > 0 ? `, track_duration=${number(stop)}` : ""})`;
-        } else if (b.type === "act_animation") {
-          const p = b.getFieldValue("PATTERN");
-          const info = catalog.animations[p];
-          const args = ["pixels"];
-          if (info.speed) args.push(`speed=${number(b.getFieldValue("SPEED"))}`);
-          if (info.colour) args.push(`color=${colourTuple(b.getFieldValue("COLOUR"))}`);
-          code = `ActionAnimation(${p}(${args.join(", ")}))`;
-        } else {
-          code = `ActionLED(${a.id.toUpperCase()}_PIN)`;
-        }
-        line(`${a.id.padEnd(width)} = ${code}`);
-      }
+      for (const a of actions.values()) line(`${a.name} = ${actionCode(a.block)}`);
       line();
     }
 
-    line("### --- Buttons. Each press plays the button's next action group.");
-    for (const btn of buttonInfo) {
-      const start = `button_${btn.id} = ButtonTrigger(`;
-      const indent = " ".repeat(start.length);
-      const groupCode = btn.groups.map((g) => {
-        const refs = g.refs.map((r) => actions.get(r).id);
-        return `ActionGroup(${[number(g.seconds), ...refs].join(", ")})`;
-      });
-      const options = [];
-      if (btn.block.getFieldValue("ORDER") === "random") options.push("random_actions=True");
-      if (btn.block.getFieldValue("RESTART") === "stop") options.push("allow_restart=False");
-      const tail = options.length ? `, ${options.join(", ")})` : ")";
-      if (groupCode.length <= 1) {
-        line(`${start}"${btn.label}", BUTTON_${btn.id.toUpperCase()}_PIN, [${groupCode.join("")}]${tail}`);
-      } else {
-        line(`${start}"${btn.label}", BUTTON_${btn.id.toUpperCase()}_PIN,`);
-        groupCode.forEach((g, i) => {
-          const open = i === 0 ? "[" : " ";
-          const close = i === groupCode.length - 1 ? `]${tail}` : ",";
-          line(`${indent}${open}${g}${close}`);
-        });
-      }
+    if (groups.size) {
+      line("### --- Action groups. ActionGroup(duration, actions...) plays the actions together.");
+      for (const g of groups.values()) line(g.code);
+      line();
+    }
+
+    line("### --- Triggers. Each activation plays the trigger's next action group.");
+    for (const t of triggers) {
+      const args = triggerArgs(t.block, t.slots.map((s) => Object.assign({}, s, { names: s.groups.map((g) => g.name) })));
+      renderCall(`${t.name} = ${t.info.cls}(`, args).forEach((l) => line(l));
     }
     line();
-    line("### --- Run the toy");
-    line(`toy = Toy([${buttonInfo.map((b) => `button_${b.id}`).join(", ")}])`);
-    line("toy.run()");
+
+    const allTriggers = { kw: "triggers", items: triggers.map((t) => t.name) };
+    if (game && game.instr) {
+      line("### --- The target each instruction asks for");
+      for (const [g, target] of game.targets) {
+        line(`${g.name}.set_data("target", ${target.trigger.name}${target.slot.suffix ? "." + target.slot.suffix : ""})`);
+      }
+      line();
+      line("### --- Run the game");
+      const args = [`instruction_trigger=${game.instr.name}`, allTriggers];
+      if (game.wrong) args.push(`wrong_answer_group=${game.wrong.name}`);
+      renderCall("game = InstructionGame(", args).forEach((l) => line(l));
+      line("game.run()");
+    } else {
+      line("### --- Run the toy");
+      renderCall("toy = Toy(", [allTriggers]).forEach((l) => line(l));
+      line("toy.run()");
+    }
     line();
     line("# ----------------------------------------------------------------------------");
     line("# The Toy Code Builder uses the line below to reopen this toy. Don't edit it.");
     line(ToyBuilder.PROJECT_MARKER + JSON.stringify(ToyBuilder.saveProject(ws)));
 
     // ---- Files for the Pico ----
-    const files = [...catalog.picoFiles.always, ...catalog.picoFiles.buttons];
-    if (mp3) files.push(...catalog.picoFiles.mp3);
-    if (strip) files.push(...catalog.picoFiles.strip);
+    const files = [...catalog.picoFiles.always];
+    if (mp3s.length) files.push(...catalog.picoFiles.hw_mp3);
+    if (strips.length) files.push(...catalog.picoFiles.hw_strip);
+    if (servos.length) files.push(...catalog.picoFiles.hw_servo);
+    if (usedTriggerTypes.has("trigger_ping")) files.push(...catalog.picoFiles.trigger_ping);
 
     return { code: out.join("\n") + "\n", problems, files };
   };

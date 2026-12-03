@@ -205,7 +205,7 @@ in that order keeps the numbers matched.
 | `tests/hardware/` | Scripts that check a toy's wiring and peripherals |
 | `tests/desktop/` | Runs a toy's code on your computer with fake hardware, to catch mistakes without a Pico |
 | `tools/` | Scripts you run on your computer, not on the Pico |
-| `tools/toy_builder/` | The Toy Code Builder: a web page for making `code.py` from blocks (first version). See its README. |
+| `tools/toy_builder/` | The Toy Code Builder: a web page for making `code.py` from blocks. See its README. |
 
 ## Making your own kinds of actions and triggers
 

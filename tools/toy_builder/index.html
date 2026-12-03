@@ -17,6 +17,10 @@
       <button type="button" id="open-file">Open code.py…</button>
       <input type="file" id="file-input" accept=".py,.json,text/x-python,application/json" hidden>
       <label class="example-picker">
+        <span>Board:</span>
+        <select id="board-select"></select>
+      </label>
+      <label class="example-picker">
         <span>Example:</span>
         <select id="example-select">
           <option value="">Choose…</option>
@@ -58,16 +62,25 @@
 
       <details class="panel help">
         <summary>How to build a toy</summary>
+        <p>Each block is a line of <code>code.py</code>. Its first row is the Python class and the name of the variable it's stored in, like <code>ActionSound&nbsp;song_1</code>. The other rows are the class's parameters, like <code>track_num:&nbsp;1</code>.</p>
         <ol>
-          <li><strong>Hardware:</strong> add the MP3 player and LED strip, if your toy has them, and pick their pins.</li>
-          <li><strong>Actions:</strong> add a block for each sound, animation or LED, and give it a name.</li>
-          <li><strong>Buttons:</strong> add a button and pick its pin. Put “play together” groups inside it, and put actions inside each group. Each press plays the next group.</li>
+          <li><strong>Hardware:</strong> add the shared devices your toy has: MP3 players, LED strips and servos. Name each one, and pick its pins.</li>
+          <li><strong>Actions:</strong> make a block for each sound, animation, servo motion or LED, and give it a name. Then drop oval “use” blocks for those actions into the oval slots of <code>ActionGroup</code> blocks. A new empty slot appears each time one is filled. A group can go straight inside a trigger, or sit on its own so several triggers can use it (with “use group”).</li>
+          <li><strong>Triggers:</strong> add a button, switch, sensor or joystick, pick its pins, and put action groups inside it. Each activation plays the next group. Click <strong>(+)</strong> on a block to see its less-used parameters.</li>
+          <li><strong>How it runs:</strong> a toy by default. For an instruction game, add the <code>InstructionGame</code> block, choose its <code>instruction_trigger</code>, and choose the <code>target</code> each instruction asks for.</li>
           <li>Check that <strong>Problems</strong> is empty, then download <code>code.py</code>.</li>
         </ol>
+        <p>Names must work as Python variable names: spaces become <code>_</code> as you type. Hover over a block to see its code. Right-click a block and choose <strong>More info</strong> to find out what it does.</p>
         <p>To change a toy later, open its <code>code.py</code> here with <strong>Open code.py…</strong>.</p>
       </details>
     </aside>
   </main>
+
+  <dialog id="info-dialog" class="info-dialog" aria-labelledby="info-title">
+    <h2 id="info-title"></h2>
+    <div id="info-text"></div>
+    <form method="dialog"><button type="submit" class="primary">Close</button></form>
+  </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/blockly@11.1.1/blockly.min.js"></script>
   <script src="catalog.js"></script>
