@@ -107,6 +107,7 @@
         ON:  [group("light_show", 5, [use("animation", "red_comet"), use("animation", "base_rainbow")])],
         OFF: [useGroup("nod_only")],
       }),
+      { type: "toy_run" },
     ]),
 
     "Every kind of trigger": project([
@@ -126,6 +127,7 @@
       trigger("trigger_switch", { NAME: "switch_d", PIN: "GP15" }, {
         ON: [group("red_on", 2, [use("led", "red_led")])], OFF: [useGroup("blink")],
       }),
+      { type: "toy_run" },
     ]),
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);

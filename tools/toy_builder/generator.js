@@ -438,6 +438,7 @@
       }
     }
     if (triggers.length === 0) error("Add a trigger (in Triggers), like a button, so the toy has something to respond to.");
+    if (toyRuns.length + gameRuns.length === 0) error('Add a "how it runs" block (in How it runs): Toy for a toy, or InstructionGame for a game.');
 
     // ---- Write the code ----
     const out = [];
@@ -465,7 +466,7 @@
     for (const [type, info] of Object.entries(catalog.actions)) if (usedActionTypes.has(type)) line(`from ${info.module} import ${info.cls}`);
     line("from action_object.action_group import ActionGroup");
     for (const [type, info] of Object.entries(catalog.triggers)) if (usedTriggerTypes.has(type)) line(`from ${info.module} import ${info.cls}`);
-    line(`from toy import ${game ? "InstructionGame" : "Toy"}`);
+    if (game || toyRuns.length) line(`from toy import ${game ? "InstructionGame" : "Toy"}`);
     line();
 
     // Hardware settings: every pin in one place
@@ -521,7 +522,7 @@
       if (game.wrong) args.push(`wrong_answer_group=${game.wrong.name}`);
       renderCall("game = InstructionGame(", args).forEach((l) => line(l));
       line("game.run()");
-    } else {
+    } else if (toyRuns.length) {
       line("### --- Run the toy");
       renderCall("toy = Toy(", [allTriggers]).forEach((l) => line(l));
       line("toy.run()");

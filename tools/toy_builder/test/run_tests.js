@@ -65,7 +65,12 @@ function runOnFakeHardware(code, name) {
 }
 
 // ---- Helpers for building small test projects ----
-const project = (blocks) => ({ format: "toy-builder", version: 4, board: "pico", workspace: { blocks: { languageVersion: 0, blocks } } });
+// A test project. It gets a Toy block unless it has a "how it runs" block already.
+const project = (blocks, { noRunBlock = false } = {}) => {
+  const hasRun = blocks.some((b) => b.type === "toy_run" || b.type === "game_run");
+  const all = hasRun || noRunBlock ? blocks : [...blocks, { type: "toy_run" }];
+  return { format: "toy-builder", version: 4, board: "pico", workspace: { blocks: { languageVersion: 0, blocks: all } } };
+};
 const chain = (list) => list.reduceRight((next, b) => Object.assign({}, b, next ? { next: { block: next } } : {}), null);
 const use = (family, name) => ({ type: `use_${family}`, fields: { ACTION: name } });
 const useGroup = (name) => ({ type: "use_group", fields: { GROUP: name } });
@@ -93,8 +98,11 @@ const named = (ws, type, name) => ws.getBlocksByType(type, false).find((b) => b.
   console.log("Example projects:");
   for (const [name, sample] of Object.entries(ToyBuilder.samples)) {
     await test(`"${name}" has no problems, and its code.py runs`, async () => {
-      const result = ToyBuilder.generate(load(sample));
+      const ws = load(sample);
+      const result = ToyBuilder.generate(ws);
       assert.deepStrictEqual(result.problems, []);
+      // Examples show every step, including how the toy runs
+      assert.strictEqual(ws.getBlocksByType("toy_run", false).length + ws.getBlocksByType("game_run", false).length, 1, "the example has no Toy or InstructionGame block");
       runOnFakeHardware(result.code, name);
     });
   }
@@ -426,6 +434,12 @@ const named = (ws, type, name) => ws.getBlocksByType(type, false).find((b) => b.
     assert.strictEqual(looseGroup.isEnabled(), true);
   });
 
+  await test("without a Toy or InstructionGame block, there's an error and no run code", async () => {
+    const ws = load(project([mp3(), sound("song_1", 1), button("button_a", "GP16", [group([use("sound", "song_1")])])], { noRunBlock: true }));
+    const result = ToyBuilder.generate(ws);
+    assert.deepStrictEqual(errors(result), ['Add a "how it runs" block (in How it runs): Toy for a toy, or InstructionGame for a game.']);
+    assert.doesNotMatch(result.code, /from toy import|Toy\(|\.run\(\)/);
+  });
   await test("a new ActionSound gets the lowest track number its player's sounds don't use", async () => {
     const ws = load(project([mp3(), mp3("voice", "GP0,GP1"), sound("song_1", 1), sound("song_2", 2), sound("song_4", 4),
       sound("hello", 3, "voice"), sequence("tune", [[3, 2]])]));

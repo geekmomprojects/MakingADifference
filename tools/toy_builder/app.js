@@ -178,36 +178,63 @@
     pending = setTimeout(update, 150);
   });
 
-  // Lay out an example's blocks using their real sizes: hardware, actions and
-  // groups on their own in a column on the left, triggers and "how it runs"
-  // to their right.
-  function arrange() {
-    // Blocks that changed shape while loading are redrawn later; draw them
-    // now, so their sizes are right.
+  // Put the blocks in columns, one for each step of building a toy:
+  //   1. hardware   2. actions   3. action groups and triggers   4. how it runs
+  // Within a column, blocks keep their order: the order an example lists
+  // them in, or (for "Tidy up") top to bottom as they are now. In column 3,
+  // groups on their own come first, then triggers, then any loose blocks.
+  function columnOf(b) {
+    if (ToyBuilder.DEVICE_TYPES.includes(b.type)) return 0;
+    if (ToyBuilder.ACTION_TYPES.includes(b.type)) return 1;
+    if (b.type === "toy_run" || b.type === "game_run") return 3;
+    return 2;
+  }
+  function rankInColumn(b) {
+    if (b.type === "group") return 0;
+    if (ToyBuilder.TRIGGER_TYPES.includes(b.type)) return 1;
+    return 2;
+  }
+  function arrange(byPosition) {
+    // Blocks that changed shape recently are redrawn later; draw them now,
+    // so their sizes are right.
     if (Blockly.renderManagement && Blockly.renderManagement.triggerQueuedRenders) Blockly.renderManagement.triggerQueuedRenders(ws);
-    const tops = ws.getTopBlocks(false);          // in the order the example lists them
-    const isLeft = (b) => ToyBuilder.DEVICE_TYPES.includes(b.type) || ToyBuilder.ACTION_TYPES.includes(b.type) || b.type === "group";
-    const left = tops.filter(isLeft);
-    const right = tops.filter((b) => !isLeft(b));
-    let y = 20, widest = 0;
-    for (const b of left) {
-      b.moveTo(new Blockly.utils.Coordinate(20, y));
-      const size = b.getHeightWidth();
-      y += size.height + 24;
-      widest = Math.max(widest, size.width);
+    const tops = ws.getTopBlocks(!!byPosition);
+    const columns = [[], [], [], []];
+    for (const b of tops) columns[columnOf(b)].push(b);
+    columns[2] = columns[2].map((b, i) => [b, i]).sort((p, q) => rankInColumn(p[0]) - rankInColumn(q[0]) || p[1] - q[1]).map((p) => p[0]);
+    Blockly.Events.setGroup(true);        // one step to undo
+    try {
+      let x = 20;
+      for (const column of columns) {
+        if (column.length === 0) continue;
+        let y = 20, widest = 0;
+        for (const b of column) {
+          const now = b.getRelativeToSurfaceXY();
+          b.moveBy(x - now.x, y - now.y);
+          const size = b.getHeightWidth();
+          y += size.height + 28;
+          widest = Math.max(widest, size.width);
+        }
+        x += widest + 60;
+      }
+    } finally {
+      Blockly.Events.setGroup(false);
     }
-    y = 20;
-    for (const b of right) {
-      b.moveTo(new Blockly.utils.Coordinate(20 + widest + 60, y));
-      y += b.getHeightWidth().height + 32;
-    }
+    showTopLeft();
+  }
+
+  // Scroll so the top left of the blocks is in view
+  function showTopLeft() {
+    const box = ws.getBlocksBoundingBox();
+    const scale = ws.scale;
+    ws.scroll(-(box.left - 20) * scale, -(box.top - 20) * scale);
   }
 
   function load(project, isExample) {
     ToyBuilder.loadProject(ws, project);
     $("board-select").value = ToyBuilder.board;
-    if (isExample) arrange();
-    ws.scrollCenter();
+    if (isExample) arrange(false);
+    else ws.scrollCenter();
     update();
   }
 
@@ -246,6 +273,8 @@
     ws.clear();
     update();
   });
+
+  $("tidy-up").addEventListener("click", () => arrange(true));
 
   $("open-file").addEventListener("click", () => $("file-input").click());
   $("file-input").addEventListener("change", async (e) => {

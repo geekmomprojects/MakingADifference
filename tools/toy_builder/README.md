@@ -35,8 +35,8 @@ letters become lower case and spaces become `_`.
 3. **Triggers:** add buttons, switches, sensors or a joystick, pick their
    pins, and put action groups inside them. Each activation plays the next
    group.
-4. **How it runs:** a toy by default. For an instruction game, add the
-   `InstructionGame` block and choose its `instruction_trigger`. Each of that
+4. **How it runs:** add the `Toy` block. For an instruction game, add the
+   `InstructionGame` block instead, and choose its `instruction_trigger`. Each of that
    trigger's groups then shows a `target` row: choose which trigger it asks for.
 5. When **Problems** is empty, click **Download code.py** and copy it to the
    CIRCUITPY drive, along with the files listed under **Files for the Pico**.
@@ -49,6 +49,10 @@ setting that affects the toy. A sound sequence has one row per track: its
 
 Hovering over a block shows the code it becomes. Right-click a block and
 choose **More info** for an explanation of it and its parameters.
+
+**Tidy up** puts the blocks in columns, one for each step: hardware,
+actions, groups and triggers, then how the toy runs. Blocks keep their
+top-to-bottom order within a column. Undo puts them back where they were.
 
 To change a toy later, click **Open code.py…** and pick its `code.py`. The
 builder reads the line at the end of the file to get the blocks back.
