@@ -51,7 +51,9 @@ class UART:
     def write(self, b): pass
     def read(self, n=1): return None
     in_waiting = 0
-module("busio", UART=UART)
+class SPI:
+    def __init__(self, clock, MOSI=None, MISO=None, half_duplex=False): pass
+module("busio", UART=UART, SPI=SPI)
 module("pwmio", PWMOut=Anything)
 module("digitalio", DigitalInOut=Anything, Direction=Anything(), Pull=Anything())
 
@@ -64,6 +66,23 @@ class Debouncer:
         self.rose = rng.random() < 0.01
 module("adafruit_debouncer", Debouncer=Debouncer)
 module("adafruit_hcsr04", HCSR04=lambda *, trigger_pin, echo_pin, timeout=0.1: types.SimpleNamespace(distance=50))
+# This repository's RC522 RFID reader driver (lib/rc522.py) talks to the chip
+# over SPI; the fake skips that and puts tags on the reader at random.
+class RC522:
+    DEFAULT_GAIN = 33
+    def __init__(self, spi, rst, cs, gain=DEFAULT_GAIN, baudrate=100000):
+        if gain not in (18, 23, 33, 38, 43, 48):
+            raise ValueError("RFID reader gain must be one of 18, 23, 33, 38, 43 or 48 (dB), not " + str(gain))
+        self.tag = None
+    def set_gain(self, gain): pass
+    def version(self): return 0x92
+    def is_connected(self): return True
+    def deinit(self): pass
+    def read_tag_id(self):
+        if rng.random() < 0.02:
+            self.tag = rng.choice([None, "1A2B3C4D", "DEADBEEF"])
+        return self.tag
+module("rc522", RC522=RC522)
 module("adafruit_motor")
 module("adafruit_motor.servo", Servo=lambda pwm_out, **k: types.SimpleNamespace(angle=0))
 sys.modules["adafruit_motor"].servo = sys.modules["adafruit_motor.servo"]

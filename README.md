@@ -112,6 +112,7 @@ by all triggers:
 | Toggle switch, different actions each way | `ToggleSwitch(name, pin, on_action_groups=..., off_action_groups=...)` | the switch is flipped on (connects the pin to GND) or off (disconnects it from GND). Each direction has its own action groups. |
 | IR sensor | `IrTrigger(name, pin, action_groups)` | the sensor's output goes low |
 | Ping (distance) sensor | `PingTrigger(name, trigger_pin, echo_pin, cutoff_distance, action_groups)` | something comes closer than `cutoff_distance` (cm) |
+| RFID reader (RC522) | `RfidTrigger(name, spi, rst_pin, cs_pin, action_groups, gain=33)` | a tag (card, key fob or sticker) is put on the reader, or a different tag replaces it. Leaving a tag there doesn't trigger it again. |
 | 4-way joystick | `Joystick(name, up_pin, down_pin, left_pin, right_pin, up_action_groups=..., down_action_groups=..., left_action_groups=..., right_action_groups=...)` | it is pushed in a direction. Each direction has its own action groups. |
 
 The joystick is four triggers in one: `joystick.up`, `joystick.down`,
@@ -120,6 +121,17 @@ The joystick is four triggers in one: `joystick.up`, `joystick.down`,
 use one direction wherever a trigger is expected, for example as an
 instruction's target: `ACTIONS_A[0].set_data("target", joystick.up)`. See
 `examples/peripherals/joystick_example.py`.
+
+RFID readers share an SPI bus, like LED animations share a strip: create the
+bus once with `busio.SPI(clock=..., MOSI=..., MISO=...)` and give it to each
+reader. Each reader also has its own RST pin and CS pin (labelled SDA on the
+reader board). Power the readers from 3.3V. `gain` is how sensitive the
+reader is, in dB: 18, 23, 33, 38, 43 or 48. Raise it if tags aren't read
+through the toy's case; lower it if a tag very close to the reader is missed.
+The serial monitor shows each
+tag's ID when it's read (`tag_id` holds the ID of the tag on the reader).
+The reader driver is `lib/rc522.py`; it doesn't need any Adafruit bundle
+libraries. See `examples/peripherals/rfid_example.py`.
 
 `ToggleSwitch` works the same way, with two triggers: `switch.on` and
 `switch.off`. Give the whole switch to `Toy`, because `switch.off` relies on
