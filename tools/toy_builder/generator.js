@@ -42,6 +42,26 @@
     return v && v !== NONE() ? v : "...";
   };
 
+  // What's wrong with a custom animation's typed-in arguments, or "" if they
+  // look all right: brackets that don't match, or a quote that isn't closed.
+  function argsProblem(text) {
+    const pairs = { ")": "(", "]": "[", "}": "{" };
+    const open = [];
+    let quote = null;
+    for (const ch of text) {
+      if (quote) { if (ch === quote) quote = null; continue; }
+      if (ch === '"' || ch === "'") quote = ch;
+      else if ("([{".includes(ch)) open.push(ch);
+      else if (pairs[ch]) {
+        if (open.pop() !== pairs[ch]) return `have a ${ch} that doesn't match a bracket before it.`;
+      }
+    }
+    if (quote) return `have a ${quote} that isn't closed.`;
+    if (open.length) return `have a ${open[open.length - 1]} that isn't closed.`;
+    if (/^\s*,|,\s*$/.test(text)) return "start or end with a comma. Take it out: the builder puts in the comma after the LED strip.";
+    return "";
+  }
+
   // ---------- Code for single blocks (shared by generate() and codeHint()) ----------
 
   function trackRows(block) {
@@ -66,8 +86,19 @@
         const info = catalog.animations[pattern];
         const args = [`pixel_object=${listed(block, "DEVICE")}`];
         if (info.speed) args.push(`speed=${number(block.getFieldValue("SPEED"))}`);
-        if (info.colour) args.push(`color=${block.getFieldValue("COLOUR")}`);
+        if (info.colour) args.push(`color=(${["R", "G", "B"].map((c) => number(block.getFieldValue("COLOUR_" + c))).join(", ")})`);
+        // The pattern's other settings, written only when they aren't the library's default
+        for (const o of info.options) {
+          const value = block.getFieldValue(ToyBuilder.animationOptionField(pattern, o));
+          const text = o.type === "bool" ? value : number(value);
+          const def = o.type === "bool" ? (o.def ? "True" : "False") : number(o.def);
+          if (text !== def) args.push(`${o.name}=${text}`);
+        }
         return `ActionAnimation(animation=${pattern}(${args.join(", ")}))`;
+      }
+      case "act_custom_animation": {
+        const args = String(block.getFieldValue("ARGS") || "").trim();
+        return `ActionAnimation(animation=${block.getFieldValue("CLASS")}(${listed(block, "DEVICE")}${args ? ", " + args : ""}))`;
       }
       case "act_servo":
         return `ActionServo("${name}", servo_obj=${listed(block, "DEVICE")}, start_angle=${number(block.getFieldValue("START"))}, ` +
@@ -84,7 +115,9 @@
     switch (block.type) {
       case "hw_mp3":   return `${name} = DYPlayer(uart=busio.UART(${C}_TX_PIN, ${C}_RX_PIN, baudrate=9600))`;
       case "hw_strip": return `${name} = neopixel.NeoPixel(pin=${C}_PIN, n=${C}_NUM_PIXELS, brightness=${number(block.getFieldValue("BRIGHTNESS"))}, auto_write=False)`;
+      case "hw_subset": return `${name} = PixelSubset(pixel_object=${listed(block, "DEVICE")}, start=${number(block.getFieldValue("START"))}, end=${number(block.getFieldValue("END"))})`;
       case "hw_servo": return `${name} = servo.Servo(pwmio.PWMOut(${C}_PIN, duty_cycle=2 ** 15, frequency=50))`;
+      case "hw_spi":   return `${name} = busio.SPI(clock=${C}_SCK_PIN, MOSI=${C}_MOSI_PIN, MISO=${C}_MISO_PIN)`;
     }
     return "";
   }
@@ -101,6 +134,12 @@
       }
       case "hw_strip": return [[`${C}_PIN`, v("PIN"), `${name} data in`], [`${C}_NUM_PIXELS`, number(block.getFieldValue("COUNT")), `number of LEDs on ${name}`]];
       case "hw_servo": return [[`${C}_PIN`, v("PIN"), `${name} signal`]];
+      case "hw_spi": {
+        const [clock, mosi, miso] = block.getFieldValue("PINS").split(",");
+        return [[`${C}_SCK_PIN`, pinValue(clock), `${name} clock -> each reader's SCK`], [`${C}_MOSI_PIN`, pinValue(mosi), `${name} MOSI -> each reader's MOSI`],
+          [`${C}_MISO_PIN`, pinValue(miso), `${name} MISO <- each reader's MISO`]];
+      }
+      case "trigger_rfid": return [[`${C}_RST_PIN`, v("RST_PIN"), `${name} RST`], [`${C}_CS_PIN`, v("CS_PIN"), `${name} SDA (CS)`]];
       case "act_led":  return [[`${C}_PIN`, v("PIN"), name]];
       case "trigger_ping": return [[`${C}_TRIG_PIN`, v("TRIG"), `${name} trig`], [`${C}_ECHO_PIN`, v("ECHO"), `${name} echo`]];
       case "trigger_joystick": return ["UP", "DOWN", "LEFT", "RIGHT"].map((d) => [`${C}_${d}_PIN`, v(`${d}_PIN`), `${name} ${d.toLowerCase()}`]);
@@ -129,6 +168,9 @@
         break;
       case "trigger_joystick":
         for (const d of ["up", "down", "left", "right"]) args.push(`${d}_pin=${C}_${d.toUpperCase()}_PIN`);
+        break;
+      case "trigger_rfid":
+        args.push(`spi=${listed(block, "DEVICE")}`, `rst_pin=${C}_RST_PIN`, `cs_pin=${C}_CS_PIN`);
         break;
       default:
         args.push(`pin=${C}_PIN`);
@@ -215,7 +257,9 @@
 
     const mp3s = top("hw_mp3");
     const strips = top("hw_strip");
+    const subsets = top("hw_subset");
     const servos = top("hw_servo");
+    const spis = top("hw_spi");
     const actionBlocks = ordered.filter((b) => catalog.actions[b.type]);
     const triggerBlocks = ordered.filter((b) => catalog.triggers[b.type]);
     const toyRuns = top("toy_run");
@@ -236,11 +280,49 @@
 
     // ---- Hardware ----
     const devices = new Map();       // name -> { name, block }
-    for (const b of [...mp3s, ...strips, ...servos]) {
+    for (const b of [...mp3s, ...strips, ...subsets, ...servos, ...spis]) {
       const label = catalog.devices[b.type].label;
       const d = claimName(b, `${article(label)} ${label}`);
       if (d) devices.set(d.name, d);
     }
+    // A strip section must fit on its strip
+    const sections = [];             // [{ name, strip, start, end }] for the sections that make sense
+    for (const b of subsets) {
+      const name = b.getFieldValue("NAME");
+      const stripName = b.getFieldValue("DEVICE");
+      const strip = devices.get(stripName);
+      const start = Number(b.getFieldValue("START"));
+      const end = Number(b.getFieldValue("END"));
+      if (!stripName || stripName === NONE()) { error(`The LED strip section ${name} needs an LED strip: add one with Add shared device, then pick it on the block.`); continue; }
+      if (!strip || strip.block.type !== "hw_strip") { error(`The LED strip section ${name} is part of ${stripName}, but there's no LED strip with that name.`); continue; }
+      if (start >= end) { error(`The LED strip section ${name} starts at ${start} and ends at ${end}. Its end must be bigger than its start.`); continue; }
+      const count = Number(strip.block.getFieldValue("COUNT"));
+      if (end > count) { error(`The LED strip section ${name} ends at ${end}, but ${stripName} only has ${count} LEDs, so the biggest end is ${count}.`); continue; }
+      sections.push({ name, strip: stripName, start, end });
+    }
+    // Overlapping sections light some of the same LEDs
+    for (let i = 0; i < sections.length; i++) {
+      for (let j = i + 1; j < sections.length; j++) {
+        const [a, b] = [sections[i], sections[j]];
+        if (a.strip !== b.strip || a.end <= b.start || b.end <= a.start) continue;
+        const from = Math.max(a.start, b.start);
+        const to = Math.min(a.end, b.end) - 1;
+        const leds = from === to ? `LED ${from}` : `LEDs ${from} to ${to}`;
+        warning(`The LED strip sections ${a.name} and ${b.name} overlap: both have ${leds} of ${a.strip}. If they animate at the same time, those LEDs will flicker between the two.`);
+      }
+    }
+    const stripOfSection = new Map(sections.map((x) => [x.name, x.strip]));
+
+    // Each SPI bus needs its own set of the board's SPI pins
+    const busOf = (b) => (board.spiPins.find((p) => p.slice(0, 3).join(",") === b.getFieldValue("PINS")) || [])[3];
+    for (let i = 0; i < spis.length; i++) {
+      for (let j = i + 1; j < spis.length; j++) {
+        if (busOf(spis[i]) !== undefined && busOf(spis[i]) === busOf(spis[j])) {
+          error(`The SPI buses ${spis[i].getFieldValue("NAME")} and ${spis[j].getFieldValue("NAME")} both use SPI${busOf(spis[i])}. Readers can share one SPI bus, so you probably only need one.`);
+        }
+      }
+    }
+
     // Each MP3 player needs its own UART
     const uartOf = (b) => (board.uartPairs.find(([tx, rx]) => `${tx},${rx}` === b.getFieldValue("UART")) || [])[2];
     for (let i = 0; i < mp3s.length; i++) {
@@ -261,17 +343,22 @@
       if (!a) continue;
       a.family = info.family;
       a.deviceKey = null;
-      if (info.device) {
+      if (info.devices.length) {
         const deviceName = b.getFieldValue("DEVICE");
-        const kind = catalog.devices[info.device].label;
+        const kind = catalog.devices[info.devices[0]].label;
+        const kinds = info.devices.map((t) => catalog.devices[t].label).join(" or ");
         const device = devices.get(deviceName);
         if (!deviceName || deviceName === NONE()) {
-          error(`${cap(actionLabel(b))} needs ${article(kind)} ${kind}: add one in Hardware, then pick it on the block.`);
-        } else if (!device || device.block.type !== info.device) {
-          error(`${cap(actionLabel(b))} uses the ${kind} ${deviceName}, but there's no ${kind} with that name.`);
+          error(`${cap(actionLabel(b))} needs ${article(kind)} ${kind}: add one with Add shared device, then pick it on the block.`);
+        } else if (!device || !info.devices.includes(device.block.type)) {
+          error(`${cap(actionLabel(b))} uses the ${kind} ${deviceName}, but there's no ${kinds} with that name.`);
         } else {
-          a.deviceKey = `${info.device}:${deviceName}`;
+          a.deviceKey = `${device.block.type}:${deviceName}`;
         }
+      }
+      if (b.type === "act_custom_animation") {
+        const problem = argsProblem(String(b.getFieldValue("ARGS") || ""));
+        if (problem) error(`${cap(actionLabel(b))}'s arguments ${problem}`);
       }
       if (b.type === "act_sequence") {
         const rows = trackRows(b);
@@ -291,7 +378,7 @@
       const refs = [];
       for (const use of ToyBuilder.actionsIn(groupBlock)) {
         const actionName = use.getFieldValue("ACTION");
-        if (actionName === NONE()) { error(`${where} has an empty "use" block. Make an action (in Actions) first, then pick it.`); continue; }
+        if (actionName === NONE()) { error(`${where} has an empty "use" block. Make an action (with Add action) first, then pick it.`); continue; }
         const a = actions.get(actionName);
         if (!a) { error(`${where} uses ${actionName}, but there's no action with that name.`); continue; }
         if (refs.includes(a)) { warning(`${where} uses ${actionName} twice. It only needs it once.`); continue; }
@@ -306,6 +393,14 @@
         if (!a.deviceKey) continue;
         if (!byDevice.has(a.deviceKey)) byDevice.set(a.deviceKey, []);
         byDevice.get(a.deviceKey).push(a.name);
+      }
+      // An animation on a strip and another on a section of it light the same LEDs
+      for (const a of refs) {
+        const [type, deviceName] = (a.deviceKey || ":").split(":");
+        if (type !== "hw_subset" || !stripOfSection.has(deviceName)) continue;
+        const strip = stripOfSection.get(deviceName);
+        const other = refs.find((x) => x.deviceKey === `hw_strip:${strip}`);
+        if (other) warning(`${where} plays ${other.name} on ${strip} and ${a.name} on its section ${deviceName} at the same time. They'll flicker, because both change the LEDs in ${deviceName}.`);
       }
       for (const [key, names] of byDevice) {
         if (names.length < 2) continue;
@@ -361,7 +456,13 @@
         s.groups.forEach((g) => { g.users += 1; });
       }
       const total = t.slots.reduce((n, s) => n + s.blocks.length, 0);
-      if (total === 0) error(`${t.name} has no action groups. Put an ActionGroup block (or a "use group" block) inside it.`);
+      if (total === 0) error(`${t.name} has no action groups. Click the (+) by its action groups to add one, or drag a shared group's handle into it.`);
+      if (b.type === "trigger_rfid") {
+        const spiName = b.getFieldValue("DEVICE");
+        const spi = devices.get(spiName);
+        if (!spiName || spiName === NONE()) error(`${t.name} needs an SPI bus: add one with Add shared device, then pick it on the block.`);
+        else if (!spi || spi.block.type !== "hw_spi") error(`${t.name} uses the SPI bus ${spiName}, but there's no SPI bus with that name.`);
+      }
       if (b.type === "trigger_switch") {
         for (const s of t.slots) if (s.blocks.length === 0 && total > 0) warning(`${t.name} does nothing when switched ${s.suffix}.`);
       }
@@ -372,6 +473,7 @@
     const pinUsers = new Map();
     const usePin = (pin, who) => { if (!pinUsers.has(pin)) pinUsers.set(pin, []); pinUsers.get(pin).push(who); };
     for (const b of mp3s) b.getFieldValue("UART").split(",").forEach((p) => usePin(p, b.getFieldValue("NAME")));
+    for (const b of spis) b.getFieldValue("PINS").split(",").forEach((p) => usePin(p, b.getFieldValue("NAME")));
     for (const b of [...strips, ...servos, ...actionBlocks, ...triggerBlocks]) {
       const fields = Object.keys(ToyBuilder.PIN_FIELDS[b.type] || {});
       for (const f of fields) {
@@ -385,7 +487,7 @@
 
     // ---- How it runs ----
     let game = null;
-    if (toyRuns.length + gameRuns.length > 1) error('Use only one "how it runs" block: Toy or InstructionGame.');
+    if (toyRuns.length + gameRuns.length > 1) error('There are two run blocks (Toy or InstructionGame). Delete one: right-click it, or drag it to the trash.');
     if (gameRuns.length > 0) {
       const g = gameRuns[0];
       const instrName = g.getFieldValue("INSTRUCTIONS");
@@ -428,24 +530,36 @@
       }
     }
 
-    for (const g of groups.values()) if (g.users === 0) warning(`The group ${g.name} isn't used by any trigger. Use it with a "use group" block, or delete it.`);
+    // A custom animation's class can't have the same name as a block
+    for (const a of actions.values()) {
+      if (a.block.type !== "act_custom_animation") continue;
+      const cls = a.block.getFieldValue("CLASS");
+      if (owners.has(cls) || USED_NAMES[cls] || PYTHON_WORDS.has(cls) || /^(True|False|None)$/.test(cls)) {
+        error(`${cap(actionLabel(a.block))} uses the animation class ${cls}, but code.py already uses that name for something else. Rename the other block.`);
+      }
+    }
+    for (const g of groups.values()) if (g.users === 0) warning(`The group ${g.name} isn't used by any trigger. Drag its handle into a trigger, or delete it.`);
     for (const [name, a] of actions) {
       if (!usedActions.has(name)) warning(`${cap(actionLabel(a.block))} isn't used in any group.`);
     }
     for (const [name, d] of devices) {
-      if (![...actions.values()].some((a) => a.deviceKey === `${d.block.type}:${name}`)) {
+      const usedBySection = d.block.type === "hw_strip" && subsets.some((b) => b.getFieldValue("DEVICE") === name);
+      if (d.block.type === "hw_spi") {
+        if (!triggers.some((t) => t.block.type === "trigger_rfid" && t.block.getFieldValue("DEVICE") === name)) warning(`The SPI bus ${name} isn't used by any RFID reader.`);
+        continue;
+      }
+      if (!usedBySection && ![...actions.values()].some((a) => a.deviceKey === `${d.block.type}:${name}`)) {
         warning(`The ${catalog.devices[d.block.type].label} ${name} isn't used by any action.`);
       }
     }
-    if (triggers.length === 0) error("Add a trigger (in Triggers), like a button, so the toy has something to respond to.");
-    if (toyRuns.length + gameRuns.length === 0) error('Add a "how it runs" block (in How it runs): Toy for a toy, or InstructionGame for a game.');
+    if (triggers.length === 0) error("Add a trigger (with Add trigger), like a button, so the toy has something to respond to.");
+    if (toyRuns.length + gameRuns.length === 0) error("Choose a run mode above the blocks: Toy, or Instruction game.");
 
     // ---- Write the code ----
     const out = [];
     const line = (s = "") => out.push(s);
     const usedActionTypes = new Set([...actions.values()].map((a) => a.block.type));
     const usedTriggerTypes = new Set(triggers.map((t) => t.block.type));
-    const animationBlocks = [...actions.values()].filter((a) => a.block.type === "act_animation").map((a) => a.block);
 
     line("# code.py for a Making a Difference toy, made with the Toy Code Builder.");
     line("# To change the toy, open this file in the builder. (The builder reads the");
@@ -453,17 +567,27 @@
     line("# itself won't show up there.)");
     line();
     line("import board");
-    if (mp3s.length) line("import busio");
+    if (mp3s.length || spis.length) line("import busio");
     if (servos.length) line("import pwmio");
     if (strips.length) line("import neopixel");
     if (servos.length) line("from adafruit_motor import servo");
-    const patterns = [...new Set(animationBlocks.map((b) => b.getFieldValue("PATTERN")))].sort();
-    for (const p of patterns) line(`from ${catalog.animations[p].module} import ${p}`);
-    const colourNames = [...new Set(animationBlocks.filter((b) => catalog.animations[b.getFieldValue("PATTERN")].colour).map((b) => b.getFieldValue("COLOUR")))];
-    if (colourNames.length) line(`from adafruit_led_animation.color import ${colourNames.sort().join(", ")}`);
+    if (subsets.length) line("from adafruit_led_animation.helper import PixelSubset");
+    // Animation classes: the patterns in the list, and custom ones
+    const animationImports = [];
+    for (const a of actions.values()) {
+      if (a.block.type === "act_animation") {
+        const p = a.block.getFieldValue("PATTERN");
+        animationImports.push(`from ${catalog.animationModule(p)} import ${p}`);
+      } else if (a.block.type === "act_custom_animation") {
+        animationImports.push(`from ${a.block.getFieldValue("MODULE")} import ${a.block.getFieldValue("CLASS")}`);
+      }
+    }
+    [...new Set(animationImports)].sort().forEach((l) => line(l));
     line();
     if (mp3s.length) line("from dyplayer import DYPlayer");
-    for (const [type, info] of Object.entries(catalog.actions)) if (usedActionTypes.has(type)) line(`from ${info.module} import ${info.cls}`);
+    const actionImports = [];
+    for (const [type, info] of Object.entries(catalog.actions)) if (usedActionTypes.has(type)) actionImports.push(`from ${info.module} import ${info.cls}`);
+    [...new Set(actionImports)].forEach((l) => line(l));
     line("from action_object.action_group import ActionGroup");
     for (const [type, info] of Object.entries(catalog.triggers)) if (usedTriggerTypes.has(type)) line(`from ${info.module} import ${info.cls}`);
     if (game || toyRuns.length) line(`from toy import ${game ? "InstructionGame" : "Toy"}`);
@@ -538,6 +662,7 @@
     if (strips.length) files.push(...catalog.picoFiles.hw_strip);
     if (servos.length) files.push(...catalog.picoFiles.hw_servo);
     if (usedTriggerTypes.has("trigger_ping")) files.push(...catalog.picoFiles.trigger_ping);
+    if (usedTriggerTypes.has("trigger_rfid")) files.push(...catalog.picoFiles.trigger_rfid);
 
     return { code: out.join("\n") + "\n", problems, files };
   };

@@ -60,8 +60,33 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 
 /* ---- Main layout ---- */
 .layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 8px var(--side-width, 440px); }
-.workspace-pane { position: relative; min-width: 0; min-height: 0; }
+.workspace-pane { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.blockly-area { position: relative; flex: 1; min-height: 0; }
 #blockly { position: absolute; inset: 0; }
+
+/* ---- The bar above the blocks: Add menus, Run mode, Tidy up ---- */
+.add-bar {
+  display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;
+  padding: 0.45rem 0.6rem; background: var(--surface); border-bottom: 1px solid var(--line);
+}
+.add-menus { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.add-bar .run-mode { margin-left: auto; }
+.add-menu { position: relative; }
+.add-menu > summary {
+  list-style: none; cursor: pointer; font-size: 0.9rem; padding: 0.4rem 0.8rem; border-radius: 6px;
+  border: 1px solid var(--line); border-left: 6px solid var(--menu-colour); background: var(--surface); white-space: nowrap;
+}
+.add-menu > summary::-webkit-details-marker { display: none; }
+.add-menu > summary::after { content: " \25BE"; color: var(--muted); }
+.add-menu > summary:hover { border-color: var(--muted); border-left-color: var(--menu-colour); }
+.add-menu[open] > summary { background: var(--bg); }
+.add-menu-list {
+  position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; min-width: 100%;
+  display: flex; flex-direction: column; padding: 0.3rem; gap: 2px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+}
+.add-menu-list button { border: 0; text-align: left; white-space: nowrap; border-radius: 4px; }
+.add-menu-list button:hover, .add-menu-list button:focus-visible { background: var(--bg); }
 
 /* The bar between the blocks and the side panel, dragged to resize the panel */
 .splitter { position: relative; cursor: col-resize; background: var(--line); touch-action: none; }

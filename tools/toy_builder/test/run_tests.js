@@ -69,7 +69,7 @@ function runOnFakeHardware(code, name) {
 const project = (blocks, { noRunBlock = false } = {}) => {
   const hasRun = blocks.some((b) => b.type === "toy_run" || b.type === "game_run");
   const all = hasRun || noRunBlock ? blocks : [...blocks, { type: "toy_run" }];
-  return { format: "toy-builder", version: 4, board: "pico", workspace: { blocks: { languageVersion: 0, blocks: all } } };
+  return { format: "toy-builder", version: 5, board: "pico", workspace: { blocks: { languageVersion: 0, blocks: all } } };
 };
 const chain = (list) => list.reduceRight((next, b) => Object.assign({}, b, next ? { next: { block: next } } : {}), null);
 const use = (family, name) => ({ type: `use_${family}`, fields: { ACTION: name } });
@@ -88,7 +88,11 @@ const servo = (name, pin) => ({ type: "hw_servo", fields: { NAME: name, PIN: pin
 const sound = (name, track, player = "mp3_player") => ({ type: "act_sound", fields: { NAME: name, DEVICE: player, TRACK: track, DURATION: 0 } });
 const sequence = (name, rows) => ({ type: "act_sequence", extraState: { tracks: rows.length },
   fields: Object.assign({ NAME: name, DEVICE: "mp3_player" }, ...rows.map(([t, s], i) => ({ ["TRACK" + i]: t, ["SECONDS" + i]: s }))) });
-const anim = (name, device, pattern = "Chase") => ({ type: "act_animation", fields: { NAME: name, DEVICE: device, PATTERN: pattern, COLOUR: "RED", SPEED: 0.1 } });
+const anim = (name, device, pattern = "Chase", extra = {}) => ({ type: "act_animation",
+  fields: Object.assign({ NAME: name, DEVICE: device, PATTERN: pattern, COLOUR_R: 255, COLOUR_G: 0, COLOUR_B: 0, SPEED: 0.1 }, extra) });
+const section = (name, stripName, start, end) => ({ type: "hw_subset", fields: { NAME: name, DEVICE: stripName, START: start, END: end } });
+const custom = (name, device, cls, args, module) => ({ type: "act_custom_animation",
+  fields: { NAME: name, DEVICE: device, CLASS: cls, ARGS: args, MODULE: module || "adafruit_led_animation.animation." + cls.toLowerCase() } });
 const motion = (name, device) => ({ type: "act_servo", fields: { NAME: name, DEVICE: device, START: 20, END: 160, PERIOD: 2 } });
 const led = (name, pin) => ({ type: "act_led", fields: { NAME: name, PIN: pin } });
 const generateFrom = (blocks) => { const ws = load(project(blocks)); return { ws, result: ToyBuilder.generate(ws) }; };
@@ -114,9 +118,10 @@ const named = (ws, type, name) => ws.getBlocksByType(type, false).find((b) => b.
     assert.match(code, /\neyes = neopixel\.NeoPixel\(pin=EYES_PIN, n=EYES_NUM_PIXELS, brightness=0\.2, auto_write=False\)/);
     assert.match(code, /\nmp3_player = DYPlayer\(uart=busio\.UART\(MP3_PLAYER_TX_PIN, MP3_PLAYER_RX_PIN, baudrate=9600\)\)/);
     assert.match(code, /\nsong_1 = ActionSound\(player=mp3_player, track_num=1\)/);
-    assert.match(code, /\nblue_chase = ActionAnimation\(animation=Chase\(pixel_object=eyes, speed=0\.1, color=BLUE\)\)/);
+    assert.match(code, /\nblue_chase = ActionAnimation\(animation=Chase\(pixel_object=eyes, speed=0\.1, color=\(0, 0, 255\)\)\)/);
     assert.match(code, /\nrainbow = ActionAnimation\(animation=Rainbow\(pixel_object=eyes, speed=0\.05\)\)/);
-    assert.match(code, /from adafruit_led_animation\.color import BLUE\n/);
+    assert.doesNotMatch(code, /adafruit_led_animation\.color/);
+    assert.strictEqual(code.match(/import ActionAnimation/g).length, 1);
     assert.match(code, /\nlight = ActionLED\(pin=LIGHT_PIN\)/);
     assert.match(code, /\ncelebrate = ActionGroup\(8, song_2, rainbow\)/);
     assert.match(code, /\nbutton_a = ButtonTrigger\("button_a", pin=BUTTON_A_PIN, action_groups=\[chase_song, celebrate\]\)/);
@@ -144,6 +149,43 @@ const named = (ws, type, name) => ws.getBlocksByType(type, false).find((b) => b.
     assert.match(code, /right_action_groups=\[nod_only\]/);
     assert.match(code, /on_action_groups=\[light_show\], off_action_groups=\[nod_only\]\)/);
   });
+  await test("the servo/joystick example writes strip sections, pattern settings and a custom animation", async () => {
+    const code = codeOf("Two strips, a servo and a joystick");
+    assert.match(code, /\nfrom adafruit_led_animation\.helper import PixelSubset\n/);
+    assert.match(code, /\nbase_left = PixelSubset\(pixel_object=base, start=0, end=15\)/);
+    assert.ok(code.indexOf("base = neopixel") < code.indexOf("base_left = PixelSubset"), "strips are made before their sections");
+    // Only the settings that aren't the library's default
+    assert.match(code, /\nred_comet = ActionAnimation\(animation=Comet\(pixel_object=eyes, speed=0\.05, color=\(255, 0, 0\), tail_length=5, bounce=True\)\)/);
+    assert.match(code, /\nright_sparkle = ActionAnimation\(animation=Sparkle\(pixel_object=base_right, speed=0\.1, color=\(255, 150, 0\)\)\)/);
+    assert.match(code, /\nleft_chase = ActionAnimation\(animation=CustomColorChase\(base_left, speed=0\.1, colors=\[\(255, 0, 0\), \(0, 255, 0\)\], size=3\)\)/);
+    assert.match(code, /\nfrom adafruit_led_animation\.animation\.customcolorchase import CustomColorChase\n/);
+    assert.match(code, /\nfrom adafruit_led_animation\.animation\.sparkle import Sparkle\n/);
+    assert.strictEqual(code.match(/import ActionAnimation/g).length, 1);
+  });
+  await test("a pattern's settings are only written for that pattern, and only when changed", async () => {
+    const { result } = generateFrom([strip("eyes", "GP27"),
+      anim("a", "eyes", "Chase", { OPT_Comet_bounce: "True", OPT_Chase_size: 2, OPT_Chase_reverse: "True" }),
+      anim("b", "eyes", "Pulse", { OPT_Pulse_period: 2.5 }),
+      button("button_a", "GP16", [group([use("animation", "a")]), group([use("animation", "b")])])]);
+    assert.deepStrictEqual(errors(result), []);
+    assert.match(result.code, /\na = ActionAnimation\(animation=Chase\(pixel_object=eyes, speed=0\.1, color=\(255, 0, 0\), reverse=True\)\)/);
+    assert.match(result.code, /\nb = ActionAnimation\(animation=Pulse\(pixel_object=eyes, speed=0\.1, color=\(255, 0, 0\), period=2\.5\)\)/);
+    runOnFakeHardware(result.code, "pattern_settings");
+  });
+  await test("every pattern in the list runs, with every setting changed", async () => {
+    const blocks = [strip("eyes", "GP27")];
+    const groups = [];
+    for (const [pattern, info] of Object.entries(ToyBuilder.catalog.animations)) {
+      const extra = {};
+      for (const o of info.options) extra[ToyBuilder.animationOptionField(pattern, o)] = o.type === "bool" ? (o.def ? "False" : "True") : o.def + 1;
+      blocks.push(anim("a_" + pattern.toLowerCase(), "eyes", pattern, extra));
+      groups.push(group([use("animation", "a_" + pattern.toLowerCase())]));
+    }
+    blocks.push(button("button_a", "GP16", groups));
+    const { result } = generateFrom(blocks);
+    assert.deepStrictEqual(errors(result), []);
+    runOnFakeHardware(result.code, "every_pattern");
+  });
   await test("the every-trigger example writes each trigger's options, and two MP3 players", async () => {
     const code = codeOf("Every kind of trigger");
     assert.match(code, /\nir_sensor = IrTrigger\("ir_sensor", pin=IR_SENSOR_PIN, action_groups=\[beep_red\]\)/);
@@ -152,6 +194,11 @@ const named = (ws, type, name) => ws.getBlocksByType(type, false).find((b) => b.
     assert.match(code, /\nbeep = ActionSound\(player=mp3_player, track_num=7, track_duration=1\.5\)/);
     assert.match(code, /\nvoice = DYPlayer\(uart=busio\.UART\(VOICE_TX_PIN, VOICE_RX_PIN, baudrate=9600\)\)/);
     assert.match(code, /\nhello = ActionSound\(player=voice, track_num=1\)/);
+    assert.match(code, /\nspi = busio\.SPI\(clock=SPI_SCK_PIN, MOSI=SPI_MOSI_PIN, MISO=SPI_MISO_PIN\)/);
+    assert.match(code, /\nSPI_SCK_PIN +=  ?board\.GP10 /);
+    assert.match(code, /\nrfid_reader = RfidTrigger\("rfid_reader", spi=spi, rst_pin=RFID_READER_RST_PIN, cs_pin=RFID_READER_CS_PIN, action_groups=\[tag_hello\], gain=38\)/);
+    assert.match(code, /\nfrom trigger_object\.rfid_trigger import RfidTrigger\n/);
+    assert.ok(ToyBuilder.generate(load(ToyBuilder.samples["Every kind of trigger"])).files.includes("rc522.py"));
   });
 
   console.log("Reopening a generated code.py:");
@@ -163,7 +210,7 @@ const named = (ws, type, name) => ws.getBlocksByType(type, false).find((b) => b.
     });
   }
   await test("a toy saved by a test version of the builder is refused with a clear message", async () => {
-    const old = { format: "toy-builder", version: 3, workspace: { blocks: { languageVersion: 0, blocks: [] } } };
+    const old = { format: "toy-builder", version: 4, workspace: { blocks: { languageVersion: 0, blocks: [] } } };
     assert.throws(() => load(old), /test version of the builder/);
   });
   await test("a file that wasn't made by the builder is refused with a clear message", async () => {
@@ -182,7 +229,7 @@ const named = (ws, type, name) => ws.getBlocksByType(type, false).find((b) => b.
   await test("an animation on a strip that doesn't exist", async () => {
     const { ws } = generateFrom([strip("eyes", "GP27"), anim("glow", "eyes"), button("button_a", "GP16", [group([use("animation", "glow")])])]);
     ws.getBlocksByType("hw_strip", false)[0].dispose();
-    assert.match(allProblems(ToyBuilder.generate(ws)), /The animation glow uses the LED strip eyes, but there's no LED strip with that name/);
+    assert.match(allProblems(ToyBuilder.generate(ws)), /The animation glow uses the LED strip eyes, but there's no LED strip or LED strip section with that name/);
   });
   await test("two animations on the same strip in one group", async () => {
     expectProblem([strip("eyes", "GP27"), anim("chase", "eyes"), anim("glow", "eyes", "Solid"),
@@ -194,6 +241,76 @@ const named = (ws, type, name) => ws.getBlocksByType(type, false).find((b) => b.
       button("button_a", "GP16", [group([use("animation", "chase"), use("animation", "glow")])])]);
     assert.deepStrictEqual(errors(result), []);
     runOnFakeHardware(result.code, "two_strips_one_group");
+  });
+  await test("strip sections that don't fit their strip", async () => {
+    const blocks = (start, end, stripName = "eyes") => [strip("eyes", "GP27"), section("left", stripName, start, end), anim("glow", "left"),
+      button("button_a", "GP16", [group([use("animation", "glow")])])];
+    assert.deepStrictEqual(errors(generateFrom(blocks(0, 9)).result), []);
+    expectProblem(blocks(0, 10), /The LED strip section left ends at 10, but eyes only has 9 LEDs, so the biggest end is 9/);
+    expectProblem(blocks(5, 5), /The LED strip section left starts at 5 and ends at 5\. Its end must be bigger than its start/);
+    expectProblem([section("left", "__none__", 0, 4), anim("glow", "left"), button("button_a", "GP16", [group([use("animation", "glow")])])],
+      /The LED strip section left needs an LED strip/);
+  });
+  await test("overlapping sections, and a strip and its section in one group", async () => {
+    expectProblem([strip("eyes", "GP27"), section("left", "eyes", 0, 5), section("right", "eyes", 4, 9), anim("a", "left"), anim("b", "right"),
+      button("button_a", "GP16", [group([use("animation", "a"), use("animation", "b")])])],
+      /The LED strip sections left and right overlap: both have LED 4 of eyes/);
+    expectProblem([strip("eyes", "GP27"), section("left", "eyes", 0, 5), anim("a", "eyes"), anim("b", "left"),
+      button("button_a", "GP16", [group([use("animation", "a"), use("animation", "b")], null, 2, "show")])],
+      /The group show plays a on eyes and b on its section left at the same time/);
+    expectProblem([strip("eyes", "GP27"), section("left", "eyes", 0, 5), anim("a", "left"), anim("b", "left"),
+      button("button_a", "GP16", [group([use("animation", "a"), use("animation", "b")], null, 2, "show")])],
+      /they both use the LED strip section left, and only one animation can run on it at a time/);
+    // Sections that don't overlap, in one group: fine, and a strip used only by its sections counts as used
+    const { result } = generateFrom([strip("eyes", "GP27"), section("left", "eyes", 0, 5), section("right", "eyes", 5, 9),
+      anim("a", "left"), anim("b", "right", "Rainbow"), button("button_a", "GP16", [group([use("animation", "a"), use("animation", "b")])])]);
+    assert.deepStrictEqual(result.problems, []);
+    runOnFakeHardware(result.code, "two_sections");
+  });
+  await test("custom animations: typing mistakes in the arguments, and class names already used", async () => {
+    const blocks = (args, cls = "RainbowComet") => [strip("eyes", "GP27"), custom("swirl", "eyes", cls, args),
+      button("button_a", "GP16", [group([use("animation", "swirl")])])];
+    const { result } = generateFrom(blocks("speed=0.1, colors=[(255, 0, 0), (0, 0, 255)], name=\"a)b\""));
+    assert.deepStrictEqual(errors(result), []);
+    expectProblem(blocks("speed=0.1, colors=[(255, 0, 0)"), /The animation swirl's arguments have a \[ that isn't closed/);
+    expectProblem(blocks("speed=0.1)"), /have a \) that doesn't match a bracket before it/);
+    expectProblem(blocks("speed=0.1, name='x"), /have a ' that isn't closed/);
+    expectProblem(blocks("speed=0.1,"), /start or end with a comma/);
+    expectProblem(blocks("speed=0.1", "eyes"), /uses the animation class eyes, but code\.py already uses that name/);
+    const ok = generateFrom(blocks("speed=0.05, tail_length=4, bounce=True"));
+    assert.deepStrictEqual(ok.result.problems, []);
+    runOnFakeHardware(ok.result.code, "custom_animation");
+  });
+  await test("a custom animation's import follows its class name, until it's changed by hand", async () => {
+    const ws = newWorkspace();
+    const b = ws.newBlock("act_custom_animation");
+    b.setFieldValue("Pacman", "CLASS");
+    assert.strictEqual(b.getFieldValue("MODULE"), "adafruit_led_animation.animation.pacman");
+    b.setFieldValue("MulticolorComet", "CLASS");
+    assert.strictEqual(b.getFieldValue("MODULE"), "adafruit_led_animation.animation.multicolor_comet");
+    b.setFieldValue("my_animations", "MODULE");
+    b.setFieldValue("Fireworks", "CLASS");
+    assert.strictEqual(b.getFieldValue("MODULE"), "my_animations");
+    b.setFieldValue("not a name", "CLASS");                 // not a Python name: the old one stays
+    assert.strictEqual(b.getFieldValue("CLASS"), "Fireworks");
+  });
+  await test("an RFID reader with no SPI bus, and two SPI buses on the same SPI", async () => {
+    const reader = (spiName) => ({ type: "trigger_rfid", fields: { NAME: "reader", DEVICE: spiName, RST_PIN: "GP6", CS_PIN: "GP5" },
+      inputs: { GROUPS: { block: group([use("led", "light")]) } } });
+    const spi = (name, pins) => ({ type: "hw_spi", fields: { NAME: name, PINS: pins } });
+    expectProblem([led("light", "LED"), reader("__none__")], /reader needs an SPI bus/);
+    expectProblem([led("light", "LED"), spi("spi", "GP2,GP3,GP4"), spi("spi_2", "GP18,GP19,GP16"), reader("spi")],
+      /The SPI buses spi and spi_2 both use SPI0/);
+    expectProblem([led("light", "LED"), spi("spi", "GP2,GP3,GP4"), spi("spare", "GP10,GP11,GP12"), reader("spi")],
+      /The SPI bus spare isn't used by any RFID reader/);
+    expectProblem([led("light", "LED"), spi("spi", "GP2,GP3,GP4"), button("button_a", "GP4", [group([use("led", "light")])]), reader("spi")],
+      /Pin GP4 is used by spi and button_a/);
+    // Two readers sharing one bus: fine
+    const two = [led("light", "LED"), spi("spi", "GP2,GP3,GP4"), reader("spi"),
+      Object.assign(reader("spi"), { fields: { NAME: "reader_2", DEVICE: "spi", RST_PIN: "GP8", CS_PIN: "GP7" } })];
+    const { result } = generateFrom(two);
+    assert.deepStrictEqual(result.problems, []);
+    runOnFakeHardware(result.code, "two_rfid_readers");
   });
   await test("two motions on the same servo in one group", async () => {
     expectProblem([servo("arm", "GP12"), motion("wave", "arm"), motion("nod", "arm"),
@@ -285,15 +402,15 @@ const named = (ws, type, name) => ws.getBlocksByType(type, false).find((b) => b.
     assert.match(result.code, /wrong_answer_group=oops\)/);
     runOnFakeHardware(result.code, "game_named_instruction");
   });
-  await test("a game with no instruction_trigger chosen, and two 'how it runs' blocks", async () => {
+  await test("a game with no instruction_trigger chosen, and two run blocks", async () => {
     // (A new game block picks the first trigger by itself, so this only happens when there are no triggers)
     expectProblem([led("light", "LED"), { type: "game_run", fields: {} }], /Choose the instruction_trigger/);
     expectProblem([led("light", "LED"), button("button_a", "GP16", [group([use("led", "light")])]), { type: "toy_run" }, { type: "toy_run" }],
-      /Use only one "how it runs" block/);
+      /There are two run blocks/);
   });
 
   console.log("Workspace behaviour:");
-  await test("new blocks from the toolbox get new names and free pins", async () => {
+  await test("new blocks get new names and free pins", async () => {
     const ws = newWorkspace();
     for (const type of ["act_sound", "act_sound", "trigger_button", "trigger_button", "hw_strip", "hw_strip", "group", "group", "hw_mp3", "hw_mp3"]) {
       ws.newBlock(type);
@@ -309,6 +426,16 @@ const named = (ws, type, name) => ws.getBlocksByType(type, false).find((b) => b.
     assert.deepStrictEqual(names("group"), ["group_1", "group_2"]);
     assert.deepStrictEqual(names("hw_mp3"), ["mp3_player", "mp3_player_2"]);
     assert.deepStrictEqual(field("hw_mp3", "UART"), ["GP8,GP9", "GP0,GP1"]);      // the second player is on the other UART
+    // An SPI bus, then two RFID readers: they pick the bus, and their own free pins
+    ws.newBlock("hw_spi"); await waitForEvents();
+    ws.newBlock("trigger_rfid"); await waitForEvents();
+    ws.newBlock("trigger_rfid"); await waitForEvents();
+    assert.deepStrictEqual(field("hw_spi", "PINS"), ["GP2,GP3,GP4"]);
+    assert.deepStrictEqual(field("trigger_rfid", "DEVICE"), ["spi", "spi"]);
+    assert.deepStrictEqual(field("trigger_rfid", "RST_PIN"), ["GP6", "GP13"]);     // GP8 and GP9 are the MP3 player's
+    assert.deepStrictEqual(field("trigger_rfid", "CS_PIN"), ["GP5", "GP7"]);
+    ws.getBlocksByType("hw_spi", false)[0].setFieldValue("bus", "NAME"); await waitForEvents();
+    assert.deepStrictEqual(field("trigger_rfid", "DEVICE"), ["bus", "bus"]);      // renaming the bus updates the readers
   });
   await test("names are turned into Python names as they're typed", async () => {
     const ws = newWorkspace();
@@ -353,9 +480,12 @@ const named = (ws, type, name) => ws.getBlocksByType(type, false).find((b) => b.
   await test("each \"use\" block lists only its own kind of action", async () => {
     const ws = load(ToyBuilder.samples["Two strips, a servo and a joystick"]);
     const menu = (type, field = "ACTION") => ws.getBlocksByType(type, false)[0].getField(field).getOptions(false).map((o) => o[1]);
-    assert.deepStrictEqual(menu("use_servo"), ["wave", "nod"]);
+    assert.deepStrictEqual(menu("use_servo"), ["nod", "wave"]);             // in alphabetical order
     assert.deepStrictEqual(menu("use_sound"), ["tune"]);
-    assert.deepStrictEqual(menu("use_animation"), ["red_comet", "base_rainbow", "green_pulse"]);
+    assert.deepStrictEqual(menu("use_animation"), ["base_rainbow", "green_pulse", "left_chase", "red_comet", "right_sparkle"]);
+    // An animation can use a strip or a section of one
+    assert.deepStrictEqual(menu("act_animation", "DEVICE"), ["base", "base_left", "base_right", "eyes"]);
+    assert.deepStrictEqual(menu("hw_subset", "DEVICE"), ["base", "eyes"]);
     assert.deepStrictEqual(menu("use_group", "GROUP").sort(), ["light_show", "nod_only", "nod_rainbow", "sing", "wave_hello"]);
   });
   await test("blocks start with the Python class and the variable name", async () => {
@@ -404,16 +534,23 @@ const named = (ws, type, name) => ws.getBlocksByType(type, false).find((b) => b.
     const ws = newWorkspace();
     const b = ws.newBlock("act_animation");
     b.setFieldValue("Rainbow", "PATTERN"); b.refreshShape();
-    assert.strictEqual(b.getField("COLOUR").isVisible(), false);
+    assert.strictEqual(b.getField("COLOUR_R").isVisible(), false);
     assert.strictEqual(b.getField("SPEED").isVisible(), true);
     b.setFieldValue("Solid", "PATTERN"); b.refreshShape();
-    assert.strictEqual(b.getField("COLOUR").isVisible(), true);
+    assert.strictEqual(b.getField("COLOUR_R").isVisible(), true);
     assert.strictEqual(b.getField("SPEED").isVisible(), false);
+    // (+) shows only the chosen pattern's settings
+    b.setFieldValue("Comet", "PATTERN"); b.refreshShape();
+    b.toggleOptional();
+    const shown = b.optionalSpecs.filter((s) => b.getField(s.name).isVisible()).map((s) => s.label);
+    assert.deepStrictEqual(shown, ["tail_length", "reverse", "bounce"]);
+    b.setFieldValue("Solid", "PATTERN"); b.refreshShape();
+    assert.strictEqual(b.optionalSpecs.filter((s) => b.getField(s.name).isVisible()).length, 0);
   });
   await test("hovering shows only the code; More info is in the right-click menu", async () => {
     const ws = load(ToyBuilder.samples["Sounds and lights"]);
     const chase = named(ws, "act_animation", "blue_chase");
-    assert.strictEqual(chase.getTooltip(), "blue_chase = ActionAnimation(animation=Chase(pixel_object=eyes, speed=0.1, color=BLUE))");
+    assert.strictEqual(chase.getTooltip(), "blue_chase = ActionAnimation(animation=Chase(pixel_object=eyes, speed=0.1, color=(0, 0, 255)))");
     const options = [];
     chase.customContextMenu(options);
     assert.strictEqual(options[0].text, "More info");
@@ -423,7 +560,7 @@ const named = (ws, type, name) => ws.getBlocksByType(type, false).find((b) => b.
     options[0].callback();
     ToyBuilder.showInfo = before;
     assert.strictEqual(shown[0], "LED animation blue_chase");
-    assert.match(shown[1], /pixel_object: the LED strip it runs on/);
+    assert.match(shown[1], /pixel_object: the LED strip \(or section\) it runs on/);
   });
   await test("\"use\" blocks left on their own are greyed out, but groups on their own aren't", async () => {
     const ws = load(ToyBuilder.samples["Sounds and lights"]);
@@ -437,7 +574,7 @@ const named = (ws, type, name) => ws.getBlocksByType(type, false).find((b) => b.
   await test("without a Toy or InstructionGame block, there's an error and no run code", async () => {
     const ws = load(project([mp3(), sound("song_1", 1), button("button_a", "GP16", [group([use("sound", "song_1")])])], { noRunBlock: true }));
     const result = ToyBuilder.generate(ws);
-    assert.deepStrictEqual(errors(result), ['Add a "how it runs" block (in How it runs): Toy for a toy, or InstructionGame for a game.']);
+    assert.deepStrictEqual(errors(result), ["Choose a run mode above the blocks: Toy, or Instruction game."]);
     assert.doesNotMatch(result.code, /from toy import|Toy\(|\.run\(\)/);
   });
   await test("a new ActionSound gets the lowest track number its player's sounds don't use", async () => {
@@ -472,6 +609,59 @@ const named = (ws, type, name) => ws.getBlocksByType(type, false).find((b) => b.
     const reopened = load(ToyBuilder.saveProject(ws));      // saved and reopened
     assert.match(ToyBuilder.generate(reopened).code, /show = ActionGroup\(5, song_1, song_2\)/);
     assert.strictEqual(named(reopened, "group", "show").actionSlots, 3);
+  });
+  await test("a group shows up to four actions side by side, and more one per row", async () => {
+    const ws = load(project([mp3(), ...[1, 2, 3, 4, 5].map((n) => sound("s" + n, n)), group([], null, 5, "show")]));
+    const show = named(ws, "group", "show");
+    const add = async (name) => {
+      const b = ws.newBlock("use_sound"); b.setFieldValue(name, "ACTION");
+      show.getInput("ACTION" + (show.actionSlots - 1)).connection.connect(b.outputConnection);
+      await waitForEvents();
+      return b;
+    };
+    for (const n of [1, 2, 3, 4]) await add("s" + n);
+    assert.strictEqual(show.inputsInline, true);
+    const fifth = await add("s5");
+    assert.strictEqual(show.inputsInline, false);
+    fifth.dispose(); await waitForEvents();
+    assert.strictEqual(show.inputsInline, true);
+  });
+  await test("actions have a handle for making \"use\" ovals; the Add menus have every other block", async () => {
+    const ws = newWorkspace();
+    for (const type of ToyBuilder.ACTION_TYPES) assert.ok(ws.newBlock(type).getField("HANDLE"), type + " has no handle");
+    assert.ok(ws.newBlock("group").getField("HANDLE"), "group has no handle");
+    const menu = (id) => ToyBuilder.addMenus.find((m) => m.id === id).items.map((i) => i.type);
+    assert.deepStrictEqual(menu("device").sort(), [...ToyBuilder.DEVICE_TYPES].sort());
+    assert.deepStrictEqual(menu("trigger").sort(), [...ToyBuilder.TRIGGER_TYPES].sort());
+    assert.deepStrictEqual(menu("action").sort(), [...ToyBuilder.ACTION_TYPES, "group"].sort());
+    assert.strictEqual(ToyBuilder.addMenus.find((m) => m.id === "trigger").items[0].label, "Button (ButtonTrigger)");
+  });
+  await test("a trigger's (+) adds an action group to that list", async () => {
+    const ws = load(project([led("light", "LED"), button("button_a", "GP16", [group([use("led", "light")], null, 2, "group_1")])]));
+    await waitForEvents();
+    const b = named(ws, "trigger_button", "button_a");
+    assert.ok(b.getField("GROUPS_ADD"), "no (+) by action_groups");
+    b.addGroupTo("GROUPS");
+    b.addGroupTo("GROUPS");
+    const groups = ToyBuilder.chainOf(b, "GROUPS").map((g) => g.getFieldValue("NAME"));
+    assert.deepStrictEqual(groups, ["group_1", "group_2", "group_3"]);
+    const stick = ws.newBlock("trigger_joystick");
+    await waitForEvents();
+    stick.addGroupTo("LEFT");
+    assert.strictEqual(ToyBuilder.chainOf(stick, "LEFT").length, 1);
+    assert.strictEqual(ToyBuilder.chainOf(stick, "UP").length, 0);
+    ws.undo(false); await waitForEvents();                // one undo takes the new group away
+    assert.strictEqual(ToyBuilder.chainOf(stick, "LEFT").length, 0);
+  });
+  await test("the Toy and InstructionGame blocks can't be deleted or duplicated", async () => {
+    const ws = newWorkspace();
+    for (const type of ["toy_run", "game_run"]) {
+      const b = ws.newBlock(type);
+      assert.strictEqual(b.isDeletable(), false);
+      const options = [{ text: "Duplicate" }, { text: "Add Comment" }];
+      b.customContextMenu(options);
+      assert.deepStrictEqual(options.map((o) => o.text), ["More info", "Add Comment"]);
+    }
   });
   await test("\"use\" blocks are ovals that only fit a group's slots", async () => {
     const ws = newWorkspace();

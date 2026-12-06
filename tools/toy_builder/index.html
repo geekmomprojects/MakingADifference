@@ -15,7 +15,6 @@
     <div class="actions">
       <button type="button" id="new-toy">New toy</button>
       <button type="button" id="open-file">Open code.py…</button>
-      <button type="button" id="tidy-up" title="Arrange the blocks in columns: hardware, actions, groups and triggers, how it runs">Tidy up</button>
       <input type="file" id="file-input" accept=".py,.json,text/x-python,application/json" hidden>
       <label class="example-picker">
         <span>Board:</span>
@@ -36,7 +35,18 @@
 
   <main class="layout">
     <section class="workspace-pane" aria-label="Blocks">
-      <div id="blockly"></div>
+      <div class="add-bar">
+        <div id="add-menus" class="add-menus"></div>
+        <label class="example-picker run-mode">
+          <span>Run mode:</span>
+          <select id="run-mode">
+            <option value="toy_run">Toy</option>
+            <option value="game_run">Instruction game</option>
+          </select>
+        </label>
+        <button type="button" id="tidy-up" title="Arrange the blocks in columns: shared devices and triggers, actions, groups, run mode">Tidy up</button>
+      </div>
+      <div class="blockly-area"><div id="blockly"></div></div>
     </section>
 
     <div id="splitter" class="splitter" role="separator" aria-orientation="vertical" tabindex="0"
@@ -65,13 +75,13 @@
         <summary>How to build a toy</summary>
         <p>Each block is a line of <code>code.py</code>. Its first row is the Python class and the name of the variable it's stored in, like <code>ActionSound&nbsp;song_1</code>. The other rows are the class's parameters, like <code>track_num:&nbsp;1</code>.</p>
         <ol>
-          <li><strong>Hardware:</strong> add the shared devices your toy has: MP3 players, LED strips and servos. Name each one, and pick its pins.</li>
-          <li><strong>Actions:</strong> make a block for each sound, animation, servo motion or LED, and give it a name. Then drop oval “use” blocks for those actions into the oval slots of <code>ActionGroup</code> blocks. A new empty slot appears each time one is filled. A group can go straight inside a trigger, or sit on its own so several triggers can use it (with “use group”).</li>
-          <li><strong>Triggers:</strong> add a button, switch, sensor or joystick, pick its pins, and put action groups inside it. Each activation plays the next group. Click <strong>(+)</strong> on a block to see its less-used parameters.</li>
-          <li><strong>How it runs:</strong> add the <code>Toy</code> block. For an instruction game, add the <code>InstructionGame</code> block instead, choose its <code>instruction_trigger</code>, and choose the <code>target</code> each instruction asks for.</li>
+          <li><strong>Add shared device:</strong> add the devices your toy's actions use: MP3 players, LED strips (and sections of strips), servos, and an SPI bus for RFID readers. Name each one, and pick its pins.</li>
+          <li><strong>Add trigger:</strong> add the toy's buttons, switches, sensors, RFID readers or joystick, and pick their pins. Click <strong>(+)</strong> by <code>action_groups</code> to add an action group to a trigger. Each activation plays the trigger's next group.</li>
+          <li><strong>Add action:</strong> make a block for each sound, animation, servo motion or LED, and give it a name. To use an action, drag the oval handle next to its name into an oval slot of an <code>ActionGroup</code> block. A new empty slot appears each time one is filled. A shared action group sits on its own, so several triggers can use it: drag its handle into each trigger.</li>
+          <li><strong>Run mode:</strong> Toy, or Instruction game. For a game, choose the <code>instruction_trigger</code>, and choose the <code>target</code> each instruction asks for.</li>
           <li>Check that <strong>Problems</strong> is empty, then download <code>code.py</code>.</li>
         </ol>
-        <p>Names must work as Python variable names: spaces become <code>_</code> as you type. Click <strong>Tidy up</strong> to put the blocks in columns, one for each step. Hover over a block to see its code. Right-click a block and choose <strong>More info</strong> to find out what it does.</p>
+        <p>Names must work as Python variable names: spaces become <code>_</code> as you type. Click <strong>(+)</strong> on a block to see its less-used parameters. Click <strong>Tidy up</strong> to put the blocks in columns, one for each step. Hover over a block to see its code. Right-click a block and choose <strong>More info</strong> to find out what it does.</p>
         <p>To change a toy later, open its <code>code.py</code> here with <strong>Open code.py…</strong>.</p>
       </details>
     </aside>

@@ -2,15 +2,16 @@
 // that keeps names unique and references up to date.
 //
 // Kinds of block (see catalog.js for the details of each):
-//   Hardware (shared devices):  hw_mp3, hw_strip, hw_servo
-//   Actions:                    act_sound, act_sequence, act_animation, act_servo, act_led
+//   Hardware (shared devices):  hw_mp3, hw_strip, hw_subset, hw_servo, hw_spi
+//   Actions:                    act_sound, act_sequence, act_animation, act_custom_animation,
+//                               act_servo, act_led
 //   Action groups:              group     - holds "use" blocks; sits inside a trigger, or on its own
 //   Use an action in a group:   use_sound, use_animation, use_servo, use_led (ovals that
 //                               fit the group's oval slots; the group always has one empty
 //                               slot at the end, added and removed as actions go in and out)
 //   Use a group in a trigger:   use_group
 //   Triggers:                   trigger_button, trigger_ir, trigger_toggle,
-//                               trigger_switch, trigger_ping, trigger_joystick
+//                               trigger_switch, trigger_ping, trigger_rfid, trigger_joystick
 //   How the toy runs:           toy_run, game_run
 //
 // The blocks look like the code they make:
@@ -32,6 +33,7 @@
 
   const NONE = "__none__";
   ToyBuilder.NONE = NONE;
+  ToyBuilder.MAX_IN_A_ROW = 4;      // a group shows up to this many actions side by side
   const ACTION_TYPES = Object.keys(catalog.actions);
   const DEVICE_TYPES = Object.keys(catalog.devices);
   const TRIGGER_TYPES = Object.keys(catalog.triggers);
@@ -51,6 +53,7 @@
     trigger_toggle:   { PIN: "button" },
     trigger_switch:   { PIN: "button" },
     trigger_ping:     { TRIG: "trig", ECHO: "echo" },
+    trigger_rfid:     { RST_PIN: "rst", CS_PIN: "cs" },
     trigger_joystick: { UP_PIN: "stick", DOWN_PIN: "stick", LEFT_PIN: "stick", RIGHT_PIN: "stick" },
   };
 
@@ -60,7 +63,7 @@
   ToyBuilder.board = "pico";
   ToyBuilder.getBoard = () => catalog.boards[ToyBuilder.board] || catalog.boards.pico;
 
-  // Blocks of these types in the main workspace (not the toolbox)
+  // Blocks of these types in the main workspace
   function blocksOf(types) {
     const ws = ToyBuilder.mainWorkspace;
     if (!ws) return [];
@@ -108,13 +111,63 @@
   const param = (input, label, field, name) => input.appendField(new Blockly.FieldLabel(label + ":"), name + "_LABEL").appendField(field, name);
 
   // The first row of a block: [icon] Class  variable_name  (+)
-  function header(block, cls, defaultName, icon, iconLabel) {
-    const input = block.appendDummyInput("HEADER");
+  // endRow: make it a row that always ends after its fields (for blocks that
+  // show some inputs side by side)
+  function header(block, cls, defaultName, icon, iconLabel, endRow) {
+    const input = endRow ? block.appendEndRowInput("HEADER") : block.appendDummyInput("HEADER");
     if (icon) input.appendField(new Blockly.FieldImage(icon, 18, 18, iconLabel));
     input.appendField(classLabel(cls));
     if (defaultName !== null) input.appendField(nameField(defaultName), "NAME");
     return input;
   }
+
+  // ---------- The handle that "use" blocks are dragged out of ----------
+  // A small oval next to an action's (or group's) name. Dragging it makes a
+  // new "use" block for that action and drags it; clicking it puts the new
+  // block just to the right of the action.
+  class FieldUseHandle extends Blockly.FieldImage {
+    constructor(useType, valueField, alt) {
+      super(icons.handle, 42, 24, alt);
+      this.useType = useType;          // the block it makes: use_sound, use_group, ...
+      this.valueField = valueField;    // the field on that block that names this block
+    }
+    onMouseDown_(e) {
+      const source = this.getSourceBlock();
+      const ws = source && source.workspace;
+      if (!source || source.isInFlyout || !ws || !ws.rendered || ws !== ToyBuilder.mainWorkspace || source.isDeadOrDying()) {
+        return super.onMouseDown_(e);
+      }
+      const gesture = ws.getGesture(e);
+      if (!gesture) return;
+      Blockly.Events.setGroup(true);
+      const eventGroup = Blockly.Events.getGroup();
+      const made = ws.newBlock(this.useType);
+      made.initSvg();
+      setListedValue(made, this.valueField, source.getFieldValue("NAME"));
+      made.render();
+      const at = Blockly.utils.svgMath.screenToWsCoordinates(ws, new Blockly.utils.Coordinate(e.clientX, e.clientY));
+      made.moveTo(new Blockly.utils.Coordinate(at.x - 20, at.y - 14));
+      const start = made.getRelativeToSurfaceXY();
+      gesture.handleBlockStart(e, made);     // drag the new block, not the action
+      // After the button is released: if the new block wasn't dragged, move it
+      // next to the action so it doesn't cover the action's name
+      const done = () => {
+        document.removeEventListener("pointerup", done, true);
+        setTimeout(() => {
+          if (!made.isDeadOrDying() && !made.getParent()) {
+            const now = made.getRelativeToSurfaceXY();
+            if (now.x === start.x && now.y === start.y) {
+              const s = source.getRelativeToSurfaceXY();
+              made.moveTo(new Blockly.utils.Coordinate(s.x + source.getHeightWidth().width + 16, s.y));
+            }
+          }
+          if (Blockly.Events.getGroup() === eventGroup) Blockly.Events.setGroup(false);
+        }, 0);
+      };
+      document.addEventListener("pointerup", done, true);
+    }
+  }
+  const useHandle = (useType, valueField, alt) => new FieldUseHandle(useType, valueField, alt);
 
   // Hover: the code the block becomes. Right-click > More info: what it's for.
   function describe(block, text) {
@@ -124,8 +177,10 @@
   ToyBuilder.showInfo = ToyBuilder.showInfo || function () {};      // app.js shows a window
 
   // ---------- Optional parameters, shown with (+) ----------
-  //   specs: [{ name, label, field, def }]: the field name, the parameter
-  //   name shown, the field, and the default value (the library's default)
+  //   specs: [{ name, label, field, def, applies }]: the field name, the
+  //   parameter name shown, the field, the default value (the library's
+  //   default), and (optionally) a test for whether the parameter applies
+  //   at the moment (an animation's settings depend on its pattern)
   function addOptional(block, specs) {
     block.optionalSpecs = specs;
     const toggle = new Blockly.FieldImage(icons.plus, 16, 16, "Show more parameters", (f) => f.getSourceBlock().toggleOptional());
@@ -149,18 +204,23 @@
     refreshOptional() {
       if (!this.optionalSpecs) return;
       let hidden = 0, shown = 0, changed = false;
-      for (const s of this.optionalSpecs) {
-        const visible = this.optionsOpen || String(this.getFieldValue(s.name)) !== String(s.def);
-        visible ? shown++ : hidden++;
-        for (const f of [this.getField(s.name + "_LABEL"), this.getField(s.name)]) {
-          if (f.isVisible() !== visible) { f.setVisible(visible); changed = true; }
-        }
-      }
+      const visibleSpecs = this.optionalSpecs.map((s) => {
+        const applies = !s.applies || s.applies(this);
+        const visible = applies && (this.optionsOpen || String(this.getFieldValue(s.name)) !== String(s.def));
+        if (applies) visible ? shown++ : hidden++;
+        return visible;
+      });
+      // The row first: showing a row shows all its fields
       const input = this.getInput("OPTIONAL");
       if (input.isVisible() !== shown > 0) { input.setVisible(shown > 0); changed = true; }
+      this.optionalSpecs.forEach((s, i) => {
+        for (const f of [this.getField(s.name + "_LABEL"), this.getField(s.name)]) {
+          if (f.isVisible() !== visibleSpecs[i]) { f.setVisible(visibleSpecs[i]); changed = true; }
+        }
+      });
       const toggle = this.getField("TOGGLE");
       const icon = this.optionsOpen ? icons.minus : icons.plus;
-      const toggleVisible = this.optionsOpen || hidden > 0;
+      const toggleVisible = (this.optionsOpen && shown + hidden > 0) || hidden > 0;
       if (toggle.getValue() !== icon) { toggle.setValue(icon); toggle.setAlt && toggle.setAlt(this.optionsOpen ? "Hide parameters left at their defaults" : "Show more parameters"); changed = true; }
       if (toggle.isVisible() !== toggleVisible) { toggle.setVisible(toggleVisible); changed = true; }
       if (changed && this.rendered && this.queueRender) this.queueRender();
@@ -190,6 +250,10 @@
         if (this.refreshShape) this.refreshShape();
       },
       customContextMenu(options) {
+        // A block that can't be deleted (the run block) can't be copied either
+        if (!this.isOwnDeletable()) {
+          for (let i = options.length - 1; i >= 0; i--) if (/^Duplicate/.test(options[i].text)) options.splice(i, 1);
+        }
         if (!this.infoText || this.isInFlyout) return;
         const block = this;
         options.unshift({
@@ -202,10 +266,15 @@
   }
 
   // ---------- Dropdown menus that list things in the workspace ----------
-  function deviceMenu(deviceType) {
-    const names = blocksOf(deviceType).map((b) => b.getFieldValue("NAME"));
-    if (names.length === 0) return [[`(no ${catalog.devices[deviceType].label} yet)`, NONE]];
-    return [...new Set(names)].map((n) => [n, n]);
+  // Menu options from a list of names: alphabetical, each name once
+  const nameOptions = (names) => [...new Set(names)].sort((a, b) => a.localeCompare(b)).map((n) => [n, n]);
+
+  // deviceTypes: the kinds of device the menu lists (an animation can use a
+  // whole strip or a section of one)
+  function deviceMenu(deviceTypes) {
+    const names = blocksOf(deviceTypes).map((b) => b.getFieldValue("NAME"));
+    if (names.length === 0) return [[`(no ${catalog.devices[deviceTypes[0]].label} yet)`, NONE]];
+    return nameOptions(names);
   }
 
   ToyBuilder.getActions = function () {
@@ -214,12 +283,12 @@
   function actionMenu(family) {
     const names = ToyBuilder.getActions().filter((a) => a.family === family).map((a) => a.name);
     if (names.length === 0) return [[catalog.families[family].none, NONE]];
-    return [...new Set(names)].map((n) => [n, n]);
+    return nameOptions(names);
   }
   function groupMenu() {
     const names = blocksOf("group").map((b) => b.getFieldValue("NAME"));
     if (names.length === 0) return [["(no groups yet)", NONE]];
-    return [...new Set(names)].map((n) => [n, n]);
+    return nameOptions(names);
   }
 
   // Things an instruction can ask for: each trigger, or one direction of a
@@ -234,13 +303,14 @@
     }
     return targets;
   };
-  const targetMenu = () => [["(choose a trigger)", NONE], ...ToyBuilder.getTargets().map((t) => [t.text, t.value])];
+  const targetMenu = () => [["(choose a trigger)", NONE],
+    ...ToyBuilder.getTargets().sort((a, b) => a.text.localeCompare(b.text)).map((t) => [t.text, t.value])];
 
   // Triggers that can give the instructions (ones with a single list of groups)
   function instructionMenu() {
     const names = blocksOf(TRIGGER_TYPES).filter((b) => catalog.triggers[b.type].slots.length === 1).map((b) => b.getFieldValue("NAME"));
     if (names.length === 0) return [["(no triggers yet)", NONE]];
-    return [...new Set(names)].map((n) => [n, n]);
+    return nameOptions(names);
   }
 
   // The name of the trigger that gives the instructions, if the toy is a game
@@ -277,6 +347,19 @@
     },
   });
 
+  defineBlock("hw_subset", {
+    init() {
+      header(this, "PixelSubset", catalog.devices.hw_subset.defaultName);
+      const row = this.appendDummyInput();
+      param(row, "pixel_object", new Blockly.FieldDropdown(() => deviceMenu(["hw_strip"])), "DEVICE");
+      param(row, "start", new Blockly.FieldNumber(0, 0, 999, 1), "START");
+      param(row, "end", new Blockly.FieldNumber(5, 1, 1000, 1), "END");
+      this.setColour(colours.hardware);
+      this.infoTitle = "LED strip section";
+      describe(this, "Part of an LED strip, used like a strip of its own: an animation can run on just these LEDs. Two sections of one strip can play different animations at the same time.\n\npixel_object: the LED strip it's part of.\nstart: the first LED in the section. The LED at the strip's data-in end is LED 0.\nend: the LED after the last one. For example, start 0 and end 5 is LEDs 0, 1, 2, 3 and 4.");
+    },
+  });
+
   defineBlock("hw_servo", {
     init() {
       header(this, "servo.Servo", catalog.devices.hw_servo.defaultName);
@@ -288,19 +371,34 @@
     },
   });
 
+  defineBlock("hw_spi", {
+    init() {
+      header(this, "busio.SPI", catalog.devices.hw_spi.defaultName);
+      this.appendDummyInput()
+        .appendField("clock, MOSI, MISO:")
+        .appendField(new Blockly.FieldDropdown(() => ToyBuilder.getBoard().spiPins.map(([c, mo, mi, n]) => [`${c}, ${mo}, ${mi}  (SPI${n})`, `${c},${mo},${mi}`])), "PINS");
+      this.setColour(colours.hardware);
+      this.infoTitle = "SPI bus";
+      describe(this, "The SPI bus that RFID readers are connected to. Connect the Pico's clock pin to each reader's SCK, MOSI to MOSI, and MISO to MISO.\n\nSeveral readers can share one SPI bus: each reader also has its own rst_pin and cs_pin, chosen on its RfidTrigger block.\n\nThe Pico has two SPI buses (SPI0 and SPI1); each pin set in the list belongs to one of them.");
+    },
+  });
+
   // ---------- Actions ----------
   const familyColour = (type) => catalog.families[catalog.actions[type].family].colour;
+  // [icon] Class  name  [handle]: the handle is dragged to make a "use" oval
   function actionHeader(block, type) {
     const info = catalog.actions[type];
-    return header(block, info.cls, info.defaultName, info.icon, catalog.families[info.family].label);
+    const family = catalog.families[info.family];
+    return header(block, info.cls, info.defaultName, info.icon, family.label)
+      .appendField(useHandle(family.useBlock, "ACTION", `Drag this into an action group to use this ${family.label}`), "HANDLE");
   }
-  const deviceField = (type) => new Blockly.FieldDropdown(() => deviceMenu(type));
+  const deviceField = (type) => new Blockly.FieldDropdown(() => deviceMenu(catalog.actions[type].devices));
 
   defineBlock("act_sound", {
     init() {
       actionHeader(this, "act_sound");
       const row = this.appendDummyInput();
-      param(row, "player", deviceField("hw_mp3"), "DEVICE");
+      param(row, "player", deviceField("act_sound"), "DEVICE");
       param(row, "track_num", new Blockly.FieldNumber(1, 1, 9999, 1), "TRACK");
       addOptional(this, [{ name: "DURATION", label: "track_duration", field: new Blockly.FieldNumber(0, 0, 600, 0.1), def: 0 }]);
       this.setColour(familyColour("act_sound"));
@@ -312,7 +410,7 @@
   defineBlock("act_sequence", {
     init() {
       actionHeader(this, "act_sequence");
-      param(this.appendDummyInput(), "player", deviceField("hw_mp3"), "DEVICE");
+      param(this.appendDummyInput(), "player", deviceField("act_sequence"), "DEVICE");
       this.appendDummyInput("ADD")
         .appendField(new Blockly.FieldImage(icons.plus, 16, 16, "Add a track", (f) => f.getSourceBlock().changeTracks(null)))
         .appendField("add a track");
@@ -360,31 +458,97 @@
     },
   });
 
+  // The fields for a (red, green, blue) colour, shown as  color: (255, 0, 0)
+  const COLOUR_FIELDS = ["COLOUR_LABEL", "COLOUR_R", "COLOUR_SEP1", "COLOUR_G", "COLOUR_SEP2", "COLOUR_B", "COLOUR_END"];
+  function addColour(input, [r, g, b]) {
+    const part = () => new Blockly.FieldNumber(0, 0, 255, 1);
+    input.appendField(new Blockly.FieldLabel("color: ("), "COLOUR_LABEL")
+      .appendField(part(), "COLOUR_R").appendField(new Blockly.FieldLabel(","), "COLOUR_SEP1")
+      .appendField(part(), "COLOUR_G").appendField(new Blockly.FieldLabel(","), "COLOUR_SEP2")
+      .appendField(part(), "COLOUR_B").appendField(new Blockly.FieldLabel(")"), "COLOUR_END");
+    input.sourceBlock.setFieldValue(r, "COLOUR_R");
+    input.sourceBlock.setFieldValue(g, "COLOUR_G");
+    input.sourceBlock.setFieldValue(b, "COLOUR_B");
+  }
+
+  // Each pattern's optional settings, as (+) parameters that only apply to that pattern
+  const animationOptionField = (o) => {
+    if (o.type === "bool") return boolField();
+    if (o.type === "number") return new Blockly.FieldNumber(o.def, 0.1, 600, 0.1);
+    return new Blockly.FieldNumber(o.def, 0, 1000, 1);
+  };
+  ToyBuilder.animationOptionField = (pattern, o) => `OPT_${pattern}_${o.name}`;
+  const animationOptionSpecs = () => [].concat(...Object.entries(catalog.animations).map(([pattern, info]) =>
+    info.options.map((o) => ({
+      name: ToyBuilder.animationOptionField(pattern, o), label: o.name, field: animationOptionField(o),
+      def: o.type === "bool" ? (o.def ? "True" : "False") : o.def,
+      applies: (block) => block.getFieldValue("PATTERN") === pattern,
+    }))));
+
   defineBlock("act_animation", {
     init() {
       actionHeader(this, "act_animation");
       const row = this.appendDummyInput();
       param(row, "animation", new Blockly.FieldDropdown(Object.keys(catalog.animations).map((a) => [a, a])), "PATTERN");
-      param(row, "pixel_object", deviceField("hw_strip"), "DEVICE");
-      param(row, "speed", new Blockly.FieldNumber(0.1, 0.01, 10, 0.01), "SPEED");
-      param(row, "color", new Blockly.FieldDropdown(catalog.ledColours.map((c) => [c, c])), "COLOUR");
+      param(row, "pixel_object", deviceField("act_animation"), "DEVICE");
+      const settings = this.appendDummyInput("SETTINGS");
+      param(settings, "speed", new Blockly.FieldNumber(0.1, 0.01, 10, 0.01), "SPEED");
+      addColour(settings, [0, 0, 255]);
+      addOptional(this, animationOptionSpecs());
       this.setFieldValue("Chase", "PATTERN");
-      this.setFieldValue("BLUE", "COLOUR");
       this.setColour(familyColour("act_animation"));
       this.infoTitle = "LED animation";
-      describe(this, "Runs an animation from the Adafruit LED Animation library on one LED strip.\n\nanimation: the pattern (Solid, Blink, Chase, Comet, Pulse or Rainbow).\npixel_object: the LED strip it runs on.\nspeed: seconds per step. A smaller number is faster. (Solid has no speed.)\ncolor: one of the library's named colours. (Rainbow uses every colour, so it has none.)");
+      describe(this, "Runs an animation from the Adafruit LED Animation library on an LED strip, or on a section of one.\n\nanimation: the pattern.\npixel_object: the LED strip (or section) it runs on.\nspeed: seconds per step. A smaller number is faster. (Solid has no speed.)\ncolor: (red, green, blue), each from 0 to 255. For example (255, 0, 0) is red and (255, 255, 255) is white. (Rainbow patterns and ColorCycle use every colour, so they have none.)\n\nClick (+) for the pattern's other settings, like size and spacing for Chase, or tail_length and bounce for Comet.\n\nFor a pattern that isn't in the list, use a custom animation.");
       this.refreshShape();
     },
     // Only show the settings the chosen pattern uses
     refreshShape() {
       const info = catalog.animations[this.getFieldValue("PATTERN")] || {};
       let changed = false;
-      for (const [name, used] of [["SPEED", info.speed], ["COLOUR", info.colour]]) {
-        for (const f of [this.getField(name + "_LABEL"), this.getField(name)]) {
+      // The row first: showing a row shows all its fields
+      const settings = this.getInput("SETTINGS");
+      if (settings.isVisible() !== !!(info.speed || info.colour)) { settings.setVisible(!!(info.speed || info.colour)); changed = true; }
+      for (const [names, used] of [[["SPEED_LABEL", "SPEED"], info.speed], [COLOUR_FIELDS, info.colour]]) {
+        for (const f of names.map((n) => this.getField(n))) {
           if (f.isVisible() !== !!used) { f.setVisible(!!used); changed = true; }
         }
       }
       if (changed && this.rendered && this.queueRender) this.queueRender();
+      this.refreshOptional();               // the (+) settings depend on the pattern too
+    },
+  });
+
+  // A custom animation: any animation class, with its arguments typed in.
+  //   ActionAnimation  name
+  //   animation: RainbowComet( eyes , speed=0.1, tail_length=7 )
+  //   import from: adafruit_led_animation.animation.rainbowcomet
+  // The module follows the class name (adafruit_led_animation.animation.<lower
+  // case>) until the module is changed by hand.
+  const identifierValidator = (text) => (/^[A-Za-z_][A-Za-z0-9_]*$/.test(String(text).trim()) ? String(text).trim() : null);
+  const moduleValidator = (text) => (/^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$/.test(String(text).trim()) ? String(text).trim() : null);
+  defineBlock("act_custom_animation", {
+    init() {
+      actionHeader(this, "act_custom_animation");
+      const classField = new Blockly.FieldTextInput("RainbowComet", function (text) {
+        const cls = identifierValidator(text);
+        const block = this.getSourceBlock();
+        if (cls && block && block.getFieldValue("MODULE") === catalog.animationModule(this.getValue())) {
+          block.setFieldValue(catalog.animationModule(cls), "MODULE");
+        }
+        return cls;
+      });
+      this.appendDummyInput()
+        .appendField("animation:").appendField(classField, "CLASS").appendField("(")
+        .appendField(new Blockly.FieldDropdown(() => deviceMenu(catalog.actions.act_custom_animation.devices)), "DEVICE")
+        .appendField(",")
+        .appendField(new Blockly.FieldTextInput("speed=0.1, tail_length=7, bounce=True", (t) => String(t).replace(/[\r\n]+/g, " ")), "ARGS")
+        .appendField(")");
+      this.appendDummyInput()
+        .appendField("import from:")
+        .appendField(new Blockly.FieldTextInput(catalog.animationModule("RainbowComet"), moduleValidator), "MODULE");
+      this.setColour(familyColour("act_custom_animation"));
+      this.infoTitle = "Custom LED animation";
+      describe(this, "Any animation class, with its settings typed in, for patterns that aren't in the LED animation block's list.\n\nanimation: the class name, then the LED strip (or section) it runs on, then the rest of its arguments as they'd be written in Python, like speed=0.1, tail_length=7, bounce=True. The builder can't check these, so mistakes show up as errors on the Pico.\n\nimport from: the module the class comes from. For the Adafruit LED Animation library's patterns this is filled in as you type the class name: adafruit_led_animation.animation. followed by the name in lower case (for MulticolorComet, it's multicolor_comet).\n\nThe Adafruit library's patterns are listed at docs.circuitpython.org/projects/led-animation.");
     },
   });
 
@@ -392,7 +556,7 @@
     init() {
       actionHeader(this, "act_servo");
       const row = this.appendDummyInput();
-      param(row, "servo_obj", deviceField("hw_servo"), "DEVICE");
+      param(row, "servo_obj", deviceField("act_servo"), "DEVICE");
       param(row, "start_angle", new Blockly.FieldNumber(20, 0, 180, 1), "START");
       param(row, "end_angle", new Blockly.FieldNumber(160, 0, 180, 1), "END");
       param(row, "period", new Blockly.FieldNumber(3, 0.2, 60, 0.1), "PERIOD");
@@ -427,10 +591,14 @@
 
   defineBlock("group", {
     init() {
-      header(this, "ActionGroup", "group_1");
-      param(this.appendDummyInput(), "duration", new Blockly.FieldNumber(5, 0.1, 3600, 0.1), "SECONDS");
+      // Rows end after their fields (EndRowInput), so that the action slots
+      // can sit side by side between them when the block shows them in a row
+      header(this, "ActionGroup", "group_1", null, null, true)
+        .appendField(useHandle("use_group", "GROUP", "Drag this into a trigger to use this group there too"), "HANDLE");
+      param(this.appendEndRowInput(), "duration", new Blockly.FieldNumber(5, 0.1, 3600, 0.1), "SECONDS");
       this.appendDummyInput("ACTIONS_LABEL").appendField("actions:");
-      param(this.appendDummyInput("TARGET_ROW"), "target", new Blockly.FieldDropdown(targetMenu), "TARGET");
+      this.appendEndRowInput("SLOTS_END");
+      param(this.appendEndRowInput("TARGET_ROW"), "target", new Blockly.FieldDropdown(targetMenu), "TARGET");
       this.actionSlots = 0;
       this.setActionSlots(1);
       this.setPreviousStatement(true, "Group");
@@ -440,14 +608,15 @@
       describe(this, "An action group: the actions inside start together, play for duration seconds, then stop together.\n\nPut a group inside a trigger, or leave it on its own and use it in one or more triggers with \"use group\" blocks.\n\ntarget (instruction games only): groups that are instructions say which trigger the user should activate next. In the code, this is group.set_data(\"target\", trigger).");
       this.refreshShape();
     },
-    // The oval slots for actions: ACTION0, ACTION1, ... before the target row.
+    // The oval slots for actions: ACTION0, ACTION1, ... after "actions:".
     // Slots are only added or removed at the end, and only when empty.
+    // Up to MAX_IN_A_ROW actions sit side by side; more go one per row.
     setActionSlots(count) {
       count = Math.max(1, count);
       while (this.actionSlots < count) {
         const name = "ACTION" + this.actionSlots;
         this.appendValueInput(name).setCheck("ActionUse");
-        this.moveInputBefore(name, "TARGET_ROW");
+        this.moveInputBefore(name, "SLOTS_END");
         this.actionSlots++;
       }
       while (this.actionSlots > count) {
@@ -457,6 +626,11 @@
         if (child) child.unplug();
         this.removeInput("ACTION" + this.actionSlots);
       }
+      const inRow = this.actionSlots - 1 <= ToyBuilder.MAX_IN_A_ROW;     // (one slot is the empty one)
+      if (this.inputsInline !== inRow) this.setInputsInline(inRow);
+      // The row-ender after the slots is only needed when they're in a row
+      const end = this.getInput("SLOTS_END");
+      if (end.isVisible() !== inRow) end.setVisible(inRow);
     },
     // After an action is dropped in or taken out: move the actions up to fill
     // any gap, and leave exactly one empty slot at the end. (Not while
@@ -506,7 +680,7 @@
         this.setOutputShape(2);       // an oval (the zelos renderer's ROUND shape)
         this.setColour(family.colour);
         this.infoTitle = `Use a ${family.label}`;
-        describe(this, `Plays one of the ${family.label}s you've made, as part of this action group. It doesn't make a new action: pick which one from the list. In the code, it's the action's name in the ActionGroup(...) list.`);
+        describe(this, `Plays one of the ${family.label}s you've made, as part of this action group. It doesn't make a new action: it uses one by its name, and you can pick a different one from the list. To get one, drag the small oval handle next to an action's name. In the code, it's the action's name in the ActionGroup(...) list.`);
       },
     });
   }
@@ -520,7 +694,7 @@
       this.setNextStatement(true, "Group");
       this.setColour(colours.group);
       this.infoTitle = "Use a group";
-      describe(this, "Uses an action group you've already made, so several triggers can play the same group. Pick which one from the list. In the code, it's the group's name in the trigger's list of action groups.");
+      describe(this, "Uses an action group you've already made, so several triggers can play the same group. To get one, drag the small oval handle next to a group's name. In the code, it's the group's name in the trigger's list of action groups.");
     },
   });
 
@@ -540,9 +714,34 @@
         this.infoTitle = t.cls;
         describe(this, info);
       },
+      // The (+) by a list of action groups: add a new group at the end of it
+      addGroupTo(inputName) {
+        if (this.isInFlyout) return null;
+        const ws = this.workspace;
+        const oldHeight = this.rendered ? this.getHeightWidth().height : 0;
+        Blockly.Events.setGroup(true);
+        try {
+          const group = ws.newBlock("group");
+          if (ws.rendered) group.initSvg();
+          setUpNewBlock(group);
+          const conn = this.getInput(inputName).connection;
+          let last = conn.targetBlock();
+          while (last && last.getNextBlock()) last = last.getNextBlock();
+          (last ? last.nextConnection : conn).connect(group.previousConnection);
+          if (ws.rendered) {
+            group.render();
+            if (Blockly.renderManagement && Blockly.renderManagement.triggerQueuedRenders) Blockly.renderManagement.triggerQueuedRenders(ws);
+            if (ToyBuilder.onBlockGrew) ToyBuilder.onBlockGrew(this.getRootBlock(), oldHeight);
+          }
+          return group;
+        } finally {
+          Blockly.Events.setGroup(false);
+        }
+      },
     });
   }
-  const groupSlot = (block, input, keyword) => block.appendStatementInput(input).setCheck("Group").appendField(keyword + ":");
+  const groupSlot = (block, input, keyword) => block.appendStatementInput(input).setCheck("Group").appendField(keyword + ":")
+    .appendField(new Blockly.FieldImage(icons.plus, 16, 16, "Add an action group", (f) => f.getSourceBlock().addGroupTo(input)), input + "_ADD");
 
   triggerBlock("trigger_button", function () {
     param(this.appendDummyInput(), "pin", pinField(), "PIN");
@@ -585,6 +784,21 @@
     this.setFieldValue("GP5", "ECHO");
   }, "An ultrasonic distance sensor (HC-SR04). It triggers when something comes closer than cutoff_distance (in cm).\n\ntrigger_pin and echo_pin: the pins connected to the sensor's Trig and Echo pins." + OPTIONAL_HELP);
 
+  const gainSpec = () => ({ name: "GAIN", label: "gain", def: "33",
+    field: new Blockly.FieldDropdown(["18", "23", "33", "38", "43", "48"].map((g) => [g, g])) });
+  triggerBlock("trigger_rfid", function () {
+    const row = this.appendDummyInput();
+    param(row, "spi", new Blockly.FieldDropdown(() => deviceMenu(["hw_spi"])), "DEVICE");
+    param(row, "rst_pin", pinField(), "RST_PIN");
+    param(row, "cs_pin", pinField(), "CS_PIN");
+    addOptional(this, [gainSpec(), randomSpec(), restartSpec("True")]);
+    groupSlot(this, "GROUPS", "action_groups");
+    this.setFieldValue("GP6", "RST_PIN");
+    this.setFieldValue("GP5", "CS_PIN");
+  }, "An RC522 RFID reader. It triggers when a tag (a card, key fob or sticker) is put on the reader. Leaving the tag there doesn't trigger it again: take it off and put it back.\n\nspi: the SPI bus the reader is connected to (its SCK, MOSI and MISO pins). Several readers can share one.\nrst_pin: the pin connected to the reader's RST pin.\ncs_pin: the pin connected to the reader's SDA pin (also called CS).\n\nPower the reader from 3.3V, not 5V." +
+     "\n\nClick (+) for more parameters:\ngain: how sensitive the reader is, in dB. Raise it if tags aren't read through the toy's case; lower it if a tag very close to the reader is missed." +
+     OPTIONAL_HELP.replace("\n\nClick (+) for more parameters:", ""));
+
   triggerBlock("trigger_joystick", function () {
     const row = this.appendDummyInput();
     param(row, "up_pin", pinField(), "UP_PIN");
@@ -603,13 +817,16 @@
   }, "A 4-way joystick: four switches, each between its pin and GND. Each direction plays its own action groups. Directions with no groups are left out of the code, and their pins aren't used.\n\nIn an instruction game, each direction (like joystick.up) can be a target." + OPTIONAL_HELP);
 
   // ---------- How the toy runs ----------
+  // There's always one of these, chosen with "Run mode" above the blocks, so
+  // they can't be deleted or copied.
   defineBlock("toy_run", {
     init() {
       header(this, "Toy", null).appendField("toy");
       this.appendDummyInput().appendField("triggers: every trigger");
       this.setColour(colours.run);
+      this.setDeletable(false);
       this.infoTitle = "Toy";
-      describe(this, "Runs the toy: it watches all the triggers, and when one is activated it plays that trigger's next action group. This is what happens if there's no \"how it runs\" block.");
+      describe(this, "Runs the toy: it watches all the triggers, and when one is activated it plays that trigger's next action group.\n\nTo make an instruction game instead, choose Instruction game in Run mode, above the blocks.");
     },
   });
 
@@ -620,41 +837,34 @@
       this.appendDummyInput().appendField("triggers: every trigger");
       this.appendStatementInput("WRONG").setCheck("Group").appendField("wrong_answer_group:");
       this.setColour(colours.run);
+      this.setDeletable(false);
       this.infoTitle = "Instruction game";
-      describe(this, "An instruction game.\n\ninstruction_trigger: the trigger that gives the instructions, like \"Press the red button\". Each of its action groups gets a target row saying which trigger the user should activate.\n\nActivating the right trigger plays its action groups. A wrong answer plays wrong_answer_group (optional), or repeats the instruction if there isn't one.");
+      describe(this, "An instruction game.\n\ninstruction_trigger: the trigger that gives the instructions, like \"Press the red button\". Each of its action groups gets a target row saying which trigger the user should activate.\n\nActivating the right trigger plays its action groups. A wrong answer plays wrong_answer_group (optional), or repeats the instruction if there isn't one.\n\nTo make a toy instead, choose Toy in Run mode, above the blocks.");
     },
   });
 
-  // ---------- Toolbox ----------
-  const label = (text) => ({ kind: "label", text });
-  const block = (type) => ({ kind: "block", type });
-  ToyBuilder.toolbox = {
-    kind: "categoryToolbox",
-    contents: [
-      { kind: "category", name: "Hardware", colour: colours.hardware, contents: [
-        label("Shared devices. Give each one a name."),
-        block("hw_mp3"), block("hw_strip"), block("hw_servo"),
-      ] },
-      { kind: "category", name: "Actions", colour: colours.action, contents: [
-        label("Make an action. Give each one a name."),
-        block("act_sound"), block("act_sequence"), block("act_animation"), block("act_servo"), block("act_led"),
-        label("Group actions that play together"),
-        block("group"),
-        label("Use an action inside a group"),
-        ...USE_TYPES.map(block),
-        label("Use a group you've made in a trigger"),
-        block("use_group"),
-      ] },
-      { kind: "category", name: "Triggers", colour: colours.trigger, contents: [
-        label("Put action groups inside a trigger"),
-        ...TRIGGER_TYPES.map(block),
-      ] },
-      { kind: "category", name: "How it runs", colour: colours.run, contents: [
-        label("Use one of these (a toy is the default)"),
-        block("toy_run"), block("game_run"),
-      ] },
-    ],
+  // ---------- The Add menus above the blocks ----------
+  // Each item: [what it is, the block it adds]. The class name is added to the label.
+  const menuItem = (text, type) => {
+    const cls = (catalog.devices[type] || catalog.triggers[type] || catalog.actions[type] || { cls: "ActionGroup" }).cls;
+    return { label: `${text} (${cls})`, type };
   };
+  ToyBuilder.addMenus = [
+    { id: "device", label: "Add shared device", colour: colours.hardware, items: [
+      menuItem("MP3 player", "hw_mp3"), menuItem("LED strip", "hw_strip"), menuItem("Section of an LED strip", "hw_subset"),
+      menuItem("Servo", "hw_servo"), menuItem("SPI bus, for RFID readers", "hw_spi"),
+    ] },
+    { id: "trigger", label: "Add trigger", colour: colours.trigger, items: [
+      menuItem("Button", "trigger_button"), menuItem("IR sensor", "trigger_ir"), menuItem("Distance sensor", "trigger_ping"),
+      menuItem("RFID reader", "trigger_rfid"), menuItem("Toggle switch: the same groups both ways", "trigger_toggle"),
+      menuItem("Toggle switch: on groups and off groups", "trigger_switch"), menuItem("Joystick", "trigger_joystick"),
+    ] },
+    { id: "action", label: "Add action", colour: colours.action, items: [
+      menuItem("Sound", "act_sound"), menuItem("Sound sequence", "act_sequence"), menuItem("LED animation", "act_animation"),
+      menuItem("Custom LED animation", "act_custom_animation"), menuItem("Servo motion", "act_servo"), menuItem("LED", "act_led"),
+      menuItem("Action group, shared by several triggers", "group"),
+    ] },
+  ];
 
   // ---------- Workspace behaviour ----------
   const allNames = (except) => blocksOf(NAMED_TYPES).filter((b) => b !== except).map((b) => b.getFieldValue("NAME"));
@@ -683,6 +893,7 @@
     for (const b of blocksOf([...DEVICE_TYPES, ...ACTION_TYPES, ...TRIGGER_TYPES])) {
       if (b === except) continue;
       if (b.type === "hw_mp3") used.push(...b.getFieldValue("UART").split(","));
+      if (b.type === "hw_spi") used.push(...b.getFieldValue("PINS").split(","));
       for (const field of Object.keys(ToyBuilder.PIN_FIELDS[b.type] || {})) used.push(b.getFieldValue(field));
     }
     return used;
@@ -694,7 +905,7 @@
     block.setFieldValue(value, field);
   }
 
-  // A block that was just added (from the toolbox, or pasted): give it a
+  // A block that was just added (from the Add menus, or pasted): give it a
   // unique name and free pins, and pick the only device if there's one.
   function setUpNewBlock(block) {
     if (NAMED_TYPES.includes(block.type)) {
@@ -712,6 +923,17 @@
         if (free) block.setFieldValue(`${free[0]},${free[1]}`, "UART");
       }
     }
+    if (block.type === "hw_spi") {
+      const set = block.getFieldValue("PINS").split(",");
+      const usedBuses = blocksOf("hw_spi").filter((b) => b !== block)
+        .map((b) => (board.spiPins.find((p) => p.slice(0, 3).join(",") === b.getFieldValue("PINS")) || [])[3]);
+      const current = board.spiPins.find((p) => p.slice(0, 3).join(",") === set.join(","));
+      if (set.some((p) => used.includes(p)) || (current && usedBuses.includes(current[3]))) {
+        const free = board.spiPins.find((p) => p.slice(0, 3).every((x) => !used.includes(x)) && !usedBuses.includes(p[3]));
+        if (free) block.setFieldValue(free.slice(0, 3).join(","), "PINS");
+      }
+      used.push(...block.getFieldValue("PINS").split(","));
+    }
     for (const [field, role] of Object.entries(ToyBuilder.PIN_FIELDS[block.type] || {})) {
       const pin = block.getFieldValue(field);
       if (used.includes(pin)) {
@@ -721,10 +943,14 @@
       }
       used.push(block.getFieldValue(field));
     }
-    const device = ACTION_TYPES.includes(block.type) && catalog.actions[block.type].device;
-    if (device && block.getFieldValue("DEVICE") === NONE) {
-      const names = blocksOf(device).map((b) => b.getFieldValue("NAME"));
-      if (names.length) setListedValue(block, "DEVICE", names[0]);
+    // Pick the device, if there's one to pick (whole strips before sections)
+    const deviceTypes = ACTION_TYPES.includes(block.type) ? catalog.actions[block.type].devices
+      : { hw_subset: ["hw_strip"], trigger_rfid: ["hw_spi"] }[block.type] || [];
+    if (deviceTypes.length && block.getFieldValue("DEVICE") === NONE) {
+      for (const type of deviceTypes) {
+        const names = blocksOf(type).map((b) => b.getFieldValue("NAME")).sort((a, b) => a.localeCompare(b));
+        if (names.length) { setListedValue(block, "DEVICE", names[0]); break; }
+      }
     }
     // A new sound plays a new track: the lowest track number that no other
     // ActionSound on the same player uses. (Sound sequences don't count.)
@@ -749,7 +975,9 @@
       update(catalog.families[catalog.actions[block.type].family].useBlock, "ACTION", same, () => newName);
     }
     if (DEVICE_TYPES.includes(block.type)) {
-      update(ACTION_TYPES.filter((t) => catalog.actions[t].device === block.type), "DEVICE", same, () => newName);
+      update(ACTION_TYPES.filter((t) => catalog.actions[t].devices.includes(block.type)), "DEVICE", same, () => newName);
+      if (block.type === "hw_strip") update("hw_subset", "DEVICE", same, () => newName);
+      if (block.type === "hw_spi") update("trigger_rfid", "DEVICE", same, () => newName);
     }
     if (block.type === "group") update("use_group", "GROUP", same, () => newName);
     if (TRIGGER_TYPES.includes(block.type)) {
@@ -778,6 +1006,8 @@
     }
   }
 
+  ToyBuilder.setUpNewBlock = setUpNewBlock;
+
   ToyBuilder.attachWorkspaceBehaviour = function (ws) {
     ws.addChangeListener((e) => checkOutside(ws, e));
     ws.addChangeListener(function (e) {
@@ -795,7 +1025,7 @@
   };
 
   // ---------- Saving and loading ----------
-  ToyBuilder.PROJECT_VERSION = 4;
+  ToyBuilder.PROJECT_VERSION = 5;
 
   ToyBuilder.saveProject = function (ws) {
     return { format: "toy-builder", version: ToyBuilder.PROJECT_VERSION, board: ToyBuilder.board, workspace: Blockly.serialization.workspaces.save(ws) };

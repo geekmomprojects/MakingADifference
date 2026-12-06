@@ -19,12 +19,19 @@
   const icons = {
     plus:  circle('<path d="M12 7v10M7 12h10" stroke="white" stroke-width="2.4" stroke-linecap="round"/>'),
     minus: circle('<path d="M7 12h10" stroke="white" stroke-width="2.4" stroke-linecap="round"/>'),
+    // The handle that a "use" oval is dragged out of: a small white oval with dots
+    handle: "data:image/svg+xml," + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 20"><rect x="1.5" y="1.5" width="33" height="17" rx="8.5" fill="white" fill-opacity="0.25" stroke="white" stroke-width="2"/>' +
+      '<circle cx="12" cy="10" r="1.8" fill="white"/><circle cx="18" cy="10" r="1.8" fill="white"/><circle cx="24" cy="10" r="1.8" fill="white"/></svg>'),
     note:  icon("M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"),
     notes: icon("M21 3v12.5a3.5 3.5 0 1 1-2-3.15V7.3l-8 1.6v8.6a3.5 3.5 0 1 1-2-3.15V5z"),
     bulb:  icon("M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"),
     dot:   icon("M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1z"),
     gear:  icon("M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"),
   };
+
+  // An optional animation setting: its name in the library, its default, and its type
+  const opt = (name, def, type) => ({ name, def, type: type || (typeof def === "boolean" ? "bool" : "int") });
 
   ToyBuilder.catalog = {
     icons,
@@ -55,6 +62,9 @@
         // which of the board's UARTs each pair belongs to. Two MP3 players
         // need pairs from different UARTs, so the Pico can have at most two.
         uartPairs: [["GP8", "GP9", 1], ["GP0", "GP1", 0], ["GP4", "GP5", 1], ["GP12", "GP13", 0], ["GP16", "GP17", 0], ["GP20", "GP21", 1]],
+        // Clock/MOSI/MISO sets that work together as an SPI bus (for RFID
+        // readers), and which of the board's SPI buses each set belongs to
+        spiPins: [["GP2", "GP3", "GP4", 0], ["GP18", "GP19", "GP16", 0], ["GP10", "GP11", "GP12", 1], ["GP14", "GP15", "GP8", 1]],
         // Pins tried first (in order) when a new block needs a free pin
         preferredPins: {
           button: ["GP16", "GP17", "GP18", "GP19", "GP15", "GP14", "GP13", "GP10", "GP11"],
@@ -64,39 +74,51 @@
           echo:   ["GP5", "GP3", "GP7"],
           stick:  ["GP21", "GP20", "GP26", "GP27"],
           led:    ["LED", "GP2", "GP3", "GP6", "GP7"],
+          rst:    ["GP6", "GP8", "GP9", "GP13"],
+          cs:     ["GP5", "GP7", "GP9", "GP13"],
         },
       },
     },
 
-    // Colours offered for LED animations: the names defined in the Adafruit
-    // LED Animation library's color module (adafruit_led_animation.color)
-    ledColours: ["RED", "ORANGE", "YELLOW", "GREEN", "TEAL", "CYAN", "BLUE", "PURPLE", "MAGENTA", "PINK", "WHITE", "GOLD", "AQUA", "JADE", "AMBER"],
-
-    // LED animation patterns from the Adafruit LED Animation library.
-    //   module: where the class is imported from
+    // LED animation patterns from the Adafruit LED Animation library
+    // (checked against version 2.12.6).
     //   speed / colour: whether the pattern uses that setting
+    //   options: settings shown with the block's (+), with the library's
+    //            default for each (type: "int", "number" or "bool")
+    // The class is imported from adafruit_led_animation.animation.<lower-case name>.
     animations: {
-      Solid:   { module: "adafruit_led_animation.animation.solid",   speed: false, colour: true  },
-      Blink:   { module: "adafruit_led_animation.animation.blink",   speed: true,  colour: true  },
-      Chase:   { module: "adafruit_led_animation.animation.chase",   speed: true,  colour: true  },
-      Comet:   { module: "adafruit_led_animation.animation.comet",   speed: true,  colour: true  },
-      Pulse:   { module: "adafruit_led_animation.animation.pulse",   speed: true,  colour: true  },
-      Rainbow: { module: "adafruit_led_animation.animation.rainbow", speed: true,  colour: false },
+      Blink:          { speed: true,  colour: true,  options: [] },
+      Chase:          { speed: true,  colour: true,  options: [opt("size", 2), opt("spacing", 3), opt("reverse", false)] },
+      ColorCycle:     { speed: true,  colour: false, options: [] },
+      Comet:          { speed: true,  colour: true,  options: [opt("tail_length", 0), opt("reverse", false), opt("bounce", false)] },
+      Pacman:         { speed: true,  colour: true,  options: [] },
+      Pulse:          { speed: true,  colour: true,  options: [opt("period", 5, "number")] },
+      Rainbow:        { speed: true,  colour: false, options: [opt("period", 5, "number")] },
+      RainbowChase:   { speed: true,  colour: false, options: [opt("size", 2), opt("spacing", 3), opt("reverse", false)] },
+      RainbowComet:   { speed: true,  colour: false, options: [opt("tail_length", 10), opt("reverse", false), opt("bounce", false)] },
+      RainbowSparkle: { speed: true,  colour: false, options: [opt("period", 5, "number")] },
+      Solid:          { speed: false, colour: true,  options: [] },
+      Sparkle:        { speed: true,  colour: true,  options: [opt("num_sparkles", 1)] },
+      SparklePulse:   { speed: true,  colour: true,  options: [opt("period", 5, "number")] },
     },
+    // The module an animation class is in: its name in lower case, except for one
+    animationModule: (pattern) => "adafruit_led_animation.animation." + ({ MulticolorComet: "multicolor_comet" }[pattern] || pattern.toLowerCase()),
 
     // ---- Shared devices (hardware blocks) ----
     //   cls:   the Python class shown on the block
     //   why:   why two actions in one group can't share it
     devices: {
-      hw_mp3:   { cls: "DYPlayer",          label: "MP3 player", defaultName: "mp3_player", why: "it can only play one track at a time" },
-      hw_strip: { cls: "neopixel.NeoPixel", label: "LED strip",  defaultName: "strip_1",    why: "only one animation can run on it at a time" },
-      hw_servo: { cls: "servo.Servo",       label: "servo",      defaultName: "servo_1",    why: "it can only follow one motion at a time" },
+      hw_mp3:    { cls: "DYPlayer",          label: "MP3 player",        defaultName: "mp3_player", why: "it can only play one track at a time" },
+      hw_strip:  { cls: "neopixel.NeoPixel", label: "LED strip",         defaultName: "strip_1",    why: "only one animation can run on it at a time" },
+      hw_subset: { cls: "PixelSubset",       label: "LED strip section", defaultName: "section_1",  why: "only one animation can run on it at a time" },
+      hw_servo:  { cls: "servo.Servo",       label: "servo",             defaultName: "servo_1",    why: "it can only follow one motion at a time" },
+      hw_spi:    { cls: "busio.SPI",         label: "SPI bus",           defaultName: "spi",        why: "" },
     },
 
     // ---- Actions ----
     // Actions are grouped into families. Each family has one "use" block
-    // (the small block that goes inside a group), with its own colour and icon.
-    //   device: the kind of shared device the action needs (or null)
+    // (the oval that goes inside a group), with its own colour and icon.
+    //   devices: the kinds of shared device the action can use (or none)
     families: {
       sound:     { label: "sound",     useBlock: "use_sound",     colour: "#c4561a", icon: icons.note, none: "(no sounds yet)" },
       animation: { label: "animation", useBlock: "use_animation", colour: "#b0306e", icon: icons.dot,  none: "(no animations yet)" },
@@ -104,11 +126,12 @@
       led:       { label: "LED",       useBlock: "use_led",       colour: "#8a6d00", icon: icons.bulb, none: "(no LEDs yet)" },
     },
     actions: {
-      act_sound:     { cls: "ActionSound",         defaultName: "song_1",   family: "sound",     icon: icons.note,  device: "hw_mp3",   module: "action_object.action_sound" },
-      act_sequence:  { cls: "ActionSoundSequence", defaultName: "tune_1",   family: "sound",     icon: icons.notes, device: "hw_mp3",   module: "action_object.action_sound_sequence" },
-      act_animation: { cls: "ActionAnimation",     defaultName: "lights_1", family: "animation", icon: icons.dot,   device: "hw_strip", module: "action_object.action_animation" },
-      act_servo:     { cls: "ActionServo",         defaultName: "motion_1", family: "servo",     icon: icons.gear,  device: "hw_servo", module: "action_object.action_servo" },
-      act_led:       { cls: "ActionLED",           defaultName: "led_1",    family: "led",       icon: icons.bulb,  device: null,       module: "action_object.action_led" },
+      act_sound:     { cls: "ActionSound",         defaultName: "song_1",   family: "sound",     icon: icons.note,  devices: ["hw_mp3"],   module: "action_object.action_sound" },
+      act_sequence:  { cls: "ActionSoundSequence", defaultName: "tune_1",   family: "sound",     icon: icons.notes, devices: ["hw_mp3"],   module: "action_object.action_sound_sequence" },
+      act_animation: { cls: "ActionAnimation",     defaultName: "lights_1", family: "animation", icon: icons.dot,   devices: ["hw_strip", "hw_subset"], module: "action_object.action_animation" },
+      act_custom_animation: { cls: "ActionAnimation", defaultName: "custom_1", family: "animation", icon: icons.dot, devices: ["hw_strip", "hw_subset"], module: "action_object.action_animation" },
+      act_servo:     { cls: "ActionServo",         defaultName: "motion_1", family: "servo",     icon: icons.gear,  devices: ["hw_servo"], module: "action_object.action_servo" },
+      act_led:       { cls: "ActionLED",           defaultName: "led_1",    family: "led",       icon: icons.bulb,  devices: [],           module: "action_object.action_led" },
     },
 
     // ---- Triggers ----
@@ -123,6 +146,7 @@
       trigger_toggle:   { cls: "ToggleTrigger", module: "trigger_object.toggle_trigger", defaultName: "toggle_c",    slots: [["GROUPS", "", "action_groups"]] },
       trigger_switch:   { cls: "ToggleSwitch",  module: "trigger_object.toggle_switch",  defaultName: "switch_d",    slots: [["ON", "on", "on_action_groups"], ["OFF", "off", "off_action_groups"]] },
       trigger_ping:     { cls: "PingTrigger",   module: "trigger_object.ping_trigger",   defaultName: "ping_sensor", slots: [["GROUPS", "", "action_groups"]] },
+      trigger_rfid:     { cls: "RfidTrigger",   module: "trigger_object.rfid_trigger",   defaultName: "rfid_reader", slots: [["GROUPS", "", "action_groups"]] },
       trigger_joystick: { cls: "Joystick",      module: "trigger_object.joystick",       defaultName: "joystick",    slots: [["UP", "up", "up_action_groups"], ["DOWN", "down", "down_action_groups"], ["LEFT", "left", "left_action_groups"], ["RIGHT", "right", "right_action_groups"]] },
     },
 
@@ -133,6 +157,7 @@
       hw_strip:  ["neopixel.mpy", "adafruit_led_animation/ (folder)"],
       hw_servo:  ["adafruit_motor/ (folder)"],
       trigger_ping: ["adafruit_hcsr04.mpy"],
+      trigger_rfid: ["rc522.py"],
     },
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);

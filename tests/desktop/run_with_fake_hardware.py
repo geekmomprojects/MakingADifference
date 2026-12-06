@@ -101,7 +101,7 @@ class Animation:
 class Solid(Animation):
     def __init__(self, pixel_object, color, name=None): super().__init__(pixel_object)
 class Blink(Animation):
-    def __init__(self, pixel_object, speed, color, name=None): super().__init__(pixel_object)
+    def __init__(self, pixel_object, speed, color, background_color=(0, 0, 0), name=None): super().__init__(pixel_object)
 class Chase(Animation):
     def __init__(self, pixel_object, speed, color, size=2, spacing=3, reverse=False, name=None): super().__init__(pixel_object)
 class Comet(Animation):
@@ -114,14 +114,42 @@ class Rainbow(Animation):
     def __init__(self, pixel_object, speed, period=5, step=1, name=None, precompute_rainbow=True): super().__init__(pixel_object)
 class ColorCycle(Animation):
     def __init__(self, pixel_object, speed, colors=((255, 0, 0),), name=None, start_color=0): super().__init__(pixel_object)
+class RainbowChase(Animation):
+    def __init__(self, pixel_object, speed, size=2, spacing=3, reverse=False, name=None, step=8): super().__init__(pixel_object)
+class RainbowComet(Animation):
+    def __init__(self, pixel_object, speed, tail_length=10, reverse=False, bounce=False, colorwheel_offset=0,
+                 step=0, name=None, ring=False): super().__init__(pixel_object)
+class RainbowSparkle(Animation):
+    def __init__(self, pixel_object, speed, period=5, num_sparkles=None, step=1, name=None,
+                 background_brightness=0.2, precompute_rainbow=True): super().__init__(pixel_object)
+class Sparkle(Animation):
+    def __init__(self, pixel_object, speed, color, num_sparkles=1, name=None, mask=None): super().__init__(pixel_object)
+class SparklePulse(Animation):
+    def __init__(self, pixel_object, speed, color, period=5, breath=0, max_intensity=1, min_intensity=0,
+                 name=None): super().__init__(pixel_object)
+class Pacman(Animation):
+    def __init__(self, pixel_object, speed, color=(255, 255, 255), name=None): super().__init__(pixel_object)
+class MulticolorComet(Animation):
+    def __init__(self, pixel_object, speed, colors, *, tail_length=0, reverse=False, bounce=False, name=None,
+                 ring=False, off_pixels=True): super().__init__(pixel_object)
+class CustomColorChase(Animation):
+    def __init__(self, pixel_object, speed, size=2, spacing=3, reverse=False, name=None, colors=((255, 0, 0),)): super().__init__(pixel_object)
+class PixelSubset:
+    def __init__(self, pixel_object, start, end):
+        self.n = end - start
+    def fill(self, color): pass
+    def show(self): pass
 module("adafruit_led_animation")
 module("adafruit_led_animation.animation", Animation=Animation)
+module("adafruit_led_animation.helper", PixelSubset=PixelSubset)
 module("adafruit_led_animation.color", RED=(255, 0, 0), YELLOW=(255, 150, 0), ORANGE=(255, 40, 0), GREEN=(0, 255, 0),
        TEAL=(0, 255, 120), CYAN=(0, 255, 255), BLUE=(0, 0, 255), PURPLE=(180, 0, 255), MAGENTA=(255, 0, 20),
        WHITE=(255, 255, 255), BLACK=(0, 0, 0), GOLD=(255, 222, 30), PINK=(242, 90, 255), AQUA=(50, 255, 255),
        JADE=(0, 255, 40), AMBER=(255, 100, 0), OLD_LACE=(253, 245, 230))
-for cls in [Solid, Blink, Chase, Comet, Pulse, Rainbow, ColorCycle]:
-    module("adafruit_led_animation.animation." + cls.__name__.lower(), **{cls.__name__: cls})
+for cls in [Solid, Blink, Chase, Comet, Pulse, Rainbow, ColorCycle, RainbowChase, RainbowComet, RainbowSparkle,
+            Sparkle, SparklePulse, Pacman, MulticolorComet, CustomColorChase]:
+    file = {"MulticolorComet": "multicolor_comet"}.get(cls.__name__, cls.__name__.lower())
+    module("adafruit_led_animation.animation." + file, **{cls.__name__: cls})
 
 # --- Run the code, with the main loop limited to `loops` passes
 src = open(example, encoding="utf-8").read()

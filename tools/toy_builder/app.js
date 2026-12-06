@@ -1,6 +1,6 @@
 // Runs the Toy Code Builder page: sets up the block workspace, updates the
 // generated code and the problem list as blocks change, and handles the
-// buttons (new, open, examples, copy, download).
+// buttons (new, open, examples, copy, download), the Add menus and Run mode.
 
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -23,7 +23,6 @@
 
   // ---------- Workspace ----------
   const ws = Blockly.inject($("blockly"), {
-    toolbox: ToyBuilder.toolbox,
     renderer: "zelos",
     trashcan: true,
     sounds: false,
@@ -174,25 +173,28 @@
   let pending = null;
   ws.addChangeListener((e) => {
     if (e.isUiEvent) return;
+    syncRunMode();
     clearTimeout(pending);
     pending = setTimeout(update, 150);
   });
 
-  // Put the blocks in columns, one for each step of building a toy:
-  //   1. hardware   2. actions   3. action groups and triggers   4. how it runs
-  // Within a column, blocks keep their order: the order an example lists
-  // them in, or (for "Tidy up") top to bottom as they are now. In column 3,
-  // groups on their own come first, then triggers, then any loose blocks.
+  // ---------- Columns ----------
+  // The blocks go in columns, in the order a toy is designed:
+  //   1. shared devices, then triggers under them   2. actions
+  //   3. action groups on their own (and anything else)   4. how it runs
+  // "Tidy up" puts every block in its column, keeping the blocks' top-to-
+  // bottom order. New blocks are put at the end of their part of a column.
+  const GAP = 28;            // between blocks in a column
+  const COLUMN_GAP = 60;     // between columns
   function columnOf(b) {
-    if (ToyBuilder.DEVICE_TYPES.includes(b.type)) return 0;
+    if (ToyBuilder.DEVICE_TYPES.includes(b.type) || ToyBuilder.TRIGGER_TYPES.includes(b.type)) return 0;
     if (ToyBuilder.ACTION_TYPES.includes(b.type)) return 1;
     if (b.type === "toy_run" || b.type === "game_run") return 3;
     return 2;
   }
   function rankInColumn(b) {
-    if (b.type === "group") return 0;
-    if (ToyBuilder.TRIGGER_TYPES.includes(b.type)) return 1;
-    return 2;
+    if (ToyBuilder.DEVICE_TYPES.includes(b.type) || b.type === "group") return 0;
+    return 1;
   }
   function arrange(byPosition) {
     // Blocks that changed shape recently are redrawn later; draw them now,
@@ -201,7 +203,7 @@
     const tops = ws.getTopBlocks(!!byPosition);
     const columns = [[], [], [], []];
     for (const b of tops) columns[columnOf(b)].push(b);
-    columns[2] = columns[2].map((b, i) => [b, i]).sort((p, q) => rankInColumn(p[0]) - rankInColumn(q[0]) || p[1] - q[1]).map((p) => p[0]);
+    for (const c of [0, 2]) columns[c] = columns[c].map((b, i) => [b, i]).sort((p, q) => rankInColumn(p[0]) - rankInColumn(q[0]) || p[1] - q[1]).map((p) => p[0]);
     Blockly.Events.setGroup(true);        // one step to undo
     try {
       let x = 20;
@@ -212,10 +214,10 @@
           const now = b.getRelativeToSurfaceXY();
           b.moveBy(x - now.x, y - now.y);
           const size = b.getHeightWidth();
-          y += size.height + 28;
+          y += size.height + GAP;
           widest = Math.max(widest, size.width);
         }
-        x += widest + 60;
+        x += widest + COLUMN_GAP;
       }
     } finally {
       Blockly.Events.setGroup(false);
@@ -230,11 +232,187 @@
     ws.scroll(-(box.left - 20) * scale, -(box.top - 20) * scale);
   }
 
+  // A top block's position and size
+  function boxOf(b) {
+    const xy = b.getRelativeToSurfaceXY();
+    const size = b.getHeightWidth();
+    return { block: b, x: xy.x, y: xy.y, w: size.width, h: size.height };
+  }
+
+  // Put a new block in its column, below the blocks of the same kind (a new
+  // device goes below the other devices, so triggers below them move down).
+  // Columns to the right move over if the block is wider than its column.
+  function placeInColumn(block) {
+    if (Blockly.renderManagement && Blockly.renderManagement.triggerQueuedRenders) Blockly.renderManagement.triggerQueuedRenders(ws);
+    const col = columnOf(block);
+    const rank = rankInColumn(block);
+    const others = ws.getTopBlocks(false).filter((b) => b !== block).map(boxOf);
+    const size = block.getHeightWidth();
+    const same = others.filter((o) => columnOf(o.block) === col);
+    let x, y;
+    if (same.length) {
+      x = Math.min(...same.map((o) => o.x));
+      const above = same.filter((o) => rankInColumn(o.block) <= rank);
+      const below = same.filter((o) => rankInColumn(o.block) > rank);
+      y = above.length ? Math.max(...above.map((o) => o.y + o.h)) + GAP : Math.min(...below.map((o) => o.y));
+      const lowest = below.filter((o) => o.y >= y - GAP);
+      if (lowest.length) {
+        const shift = y + size.height + GAP - Math.min(...lowest.map((o) => o.y));
+        if (shift > 0) lowest.forEach((o) => o.block.moveBy(0, shift));
+      }
+    } else {
+      const left = others.filter((o) => columnOf(o.block) < col);
+      x = left.length ? Math.max(...left.map((o) => o.x + o.w)) + COLUMN_GAP : 20;
+      y = others.length ? Math.min(...others.map((o) => o.y)) : 20;
+    }
+    const right = others.filter((o) => columnOf(o.block) > col);
+    if (right.length) {
+      const shift = x + size.width + COLUMN_GAP - Math.min(...right.map((o) => o.x));
+      if (shift > 0) right.forEach((o) => o.block.moveBy(shift, 0));
+    }
+    const now = block.getRelativeToSurfaceXY();
+    block.moveBy(x - now.x, y - now.y);
+  }
+
+  // When a block gets taller (a group added with a trigger's (+)), move the
+  // blocks under it down, so they don't overlap
+  ToyBuilder.onBlockGrew = function (block, oldHeight) {
+    const b = boxOf(block);
+    const grew = b.h - oldHeight;
+    if (grew <= 0) return;
+    for (const o of ws.getTopBlocks(false).filter((t) => t !== block).map(boxOf)) {
+      const sideBySide = o.x < b.x + b.w && o.x + o.w > b.x;
+      if (sideBySide && o.y >= b.y + oldHeight - 1) o.block.moveBy(0, grew);
+    }
+  };
+
+  // Scroll just enough to show the whole block (or its top left, if it's
+  // bigger than the window)
+  function scrollIntoView(block) {
+    const view = ws.getMetricsManager().getViewMetrics(true);
+    const b = boxOf(block);
+    const margin = 30 / ws.scale;
+    let left = view.left, top = view.top;
+    if (b.x < view.left + margin || b.x + b.w > view.left + view.width - margin) {
+      left = b.w + 2 * margin > view.width ? b.x - margin : Math.min(b.x - margin, Math.max(view.left, b.x + b.w + margin - view.width));
+    }
+    if (b.y < view.top + margin || b.y + b.h > view.top + view.height - margin) {
+      top = b.h + 2 * margin > view.height ? b.y - margin : Math.min(b.y - margin, Math.max(view.top, b.y + b.h + margin - view.height));
+    }
+    if (left !== view.left || top !== view.top) ws.scroll(-left * ws.scale, -top * ws.scale);
+  }
+
+  // ---------- The Add menus ----------
+  // Choosing an item adds its block straight away, in its column, and selects it
+  function addBlock(type) {
+    let block;
+    Blockly.Events.setGroup(true);      // one step to undo
+    try {
+      block = ws.newBlock(type);
+      block.initSvg();
+      ToyBuilder.setUpNewBlock(block);
+      block.render();
+      placeInColumn(block);
+    } finally {
+      Blockly.Events.setGroup(false);
+    }
+    Blockly.common.setSelected(block);
+    scrollIntoView(block);
+    return block;
+  }
+  ToyBuilder.addBlock = addBlock;
+
+  const addBar = $("add-menus");
+  const closeMenus = (except) => addBar.querySelectorAll("details[open]").forEach((d) => { if (d !== except) d.open = false; });
+  for (const menu of ToyBuilder.addMenus) {
+    const details = document.createElement("details");
+    details.className = "add-menu";
+    details.style.setProperty("--menu-colour", menu.colour);
+    const summary = document.createElement("summary");
+    summary.textContent = menu.label;
+    const list = document.createElement("div");
+    list.className = "add-menu-list";
+    list.setAttribute("role", "menu");
+    for (const item of menu.items) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.setAttribute("role", "menuitem");
+      button.dataset.type = item.type;
+      button.textContent = item.label;
+      button.addEventListener("click", () => { details.open = false; addBlock(item.type); });
+      list.appendChild(button);
+    }
+    details.addEventListener("toggle", () => { if (details.open) closeMenus(details); });
+    details.append(summary, list);
+    addBar.appendChild(details);
+  }
+  // Clicking anywhere else, or Escape, closes an open menu
+  document.addEventListener("pointerdown", (e) => { if (!addBar.contains(e.target)) closeMenus(null); });
+  document.addEventListener("keydown", (e) => {
+    const open = addBar.querySelector("details[open]");
+    if (e.key === "Escape" && open) { open.open = false; open.querySelector("summary").focus(); }
+  });
+
+  // ---------- Run mode ----------
+  // There's always exactly one run block: Toy or InstructionGame
+  const runSelect = $("run-mode");
+  const runBlocks = () => ws.getTopBlocks(false).filter((b) => b.type === "toy_run" || b.type === "game_run");
+  function syncRunMode() {
+    const runs = runBlocks();
+    // Only an edited file can have two run blocks: then either one can be deleted
+    for (const r of runs) if (r.isOwnDeletable() !== (runs.length > 1)) r.setDeletable(runs.length > 1);
+    const run = runs[0];
+    runSelect.value = run && run.type === "game_run" ? "game_run" : "toy_run";
+  }
+  // A toy without a run block (a new toy, or one saved before there was Run mode) gets a Toy block
+  function ensureRunBlock() {
+    if (runBlocks().length) return;
+    Blockly.Events.disable();             // not something to undo
+    try {
+      const run = ws.newBlock("toy_run");
+      run.initSvg();
+      run.render();
+      placeInColumn(run);
+    } finally {
+      Blockly.Events.enable();
+    }
+  }
+  runSelect.addEventListener("change", () => {
+    const want = runSelect.value;
+    const existing = runBlocks();
+    if (existing.length === 1 && existing[0].type === want) return;
+    let block, freed = null;
+    Blockly.Events.setGroup(true);
+    try {
+      const at = existing.length ? existing[0].getRelativeToSurfaceXY() : null;
+      for (const old of existing) {
+        // The game's wrong_answer_group stays, on its own. (A "use group"
+        // block is only a reference to a shared group, so it goes.)
+        const wrong = old.getInputTargetBlock("WRONG");
+        if (wrong && wrong.type === "group") { wrong.unplug(); freed = wrong; }
+        old.dispose(false);
+      }
+      block = ws.newBlock(want);
+      block.initSvg();
+      ToyBuilder.setUpNewBlock(block);
+      block.render();
+      if (at) block.moveTo(at); else placeInColumn(block);
+      if (freed) placeInColumn(freed);
+    } finally {
+      Blockly.Events.setGroup(false);
+    }
+    Blockly.common.setSelected(block);
+    scrollIntoView(block);
+    if (freed) showMessage(`The game's wrong_answer_group, ${freed.getFieldValue("NAME")}, is now on its own. Delete it if you don't need it.`);
+  });
+
   function load(project, isExample) {
     ToyBuilder.loadProject(ws, project);
     $("board-select").value = ToyBuilder.board;
+    ensureRunBlock();
     if (isExample) arrange(false);
     else ws.scrollCenter();
+    syncRunMode();
     update();
   }
 
@@ -271,6 +449,8 @@
   $("new-toy").addEventListener("click", () => {
     if (ws.getAllBlocks(false).length && !confirm("Start a new toy? Your blocks will be removed. (Download code.py first if you want to keep them.)")) return;
     ws.clear();
+    ensureRunBlock();
+    syncRunMode();
     update();
   });
 

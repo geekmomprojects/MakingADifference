@@ -23,21 +23,29 @@ rows are the class's parameters, using the library's parameter names
 (`track_num: 1`). Names must work as Python variable names: as you type,
 letters become lower case and spaces become `_`.
 
-1. **Hardware:** add the shared devices the toy has: MP3 players (up to two,
-   on different UARTs), LED strips and servos. Name each one and pick its pins.
-2. **Actions:** make a block for each sound, sound sequence, animation,
-   servo motion or LED, and give it a name. Then drop oval "use" blocks for
-   those actions into the oval slots of `ActionGroup` blocks. A group always
-   has one empty slot at the end, so there's room for another action, and
-   the slots close up when an action is taken out. A group can go straight inside a
-   trigger, or sit on its own so that several triggers can use it with "use
-   group" blocks.
-3. **Triggers:** add buttons, switches, sensors or a joystick, pick their
-   pins, and put action groups inside them. Each activation plays the next
-   group.
-4. **How it runs:** add the `Toy` block. For an instruction game, add the
-   `InstructionGame` block instead, and choose its `instruction_trigger`. Each of that
-   trigger's groups then shows a `target` row: choose which trigger it asks for.
+The bar above the blocks has the **Add** menus, in the order a toy is
+designed. Choosing an item adds its block straight away, in its column, and
+selects it.
+
+1. **Add shared device:** the devices the toy's actions use: MP3 players
+   (up to two, on different UARTs), LED strips, sections of LED strips
+   (`PixelSubset`, so parts of one strip can play different animations),
+   servos, and an SPI bus for RFID readers. Name each one and pick its pins.
+2. **Add trigger:** buttons, switches, sensors, RFID readers or a joystick.
+   Pick their pins. Click **(+)** by a trigger's `action_groups` to add an
+   action group to it. Each activation plays the trigger's next group.
+3. **Add action:** a block for each sound, sound sequence, animation, servo
+   motion or LED, with a name. To use an action, drag the oval handle next to
+   its name into an oval slot of an `ActionGroup` block (a click puts a new
+   oval next to the action instead). A group always has one empty slot at
+   the end, so there's room for another action, and the slots close up when
+   an action is taken out. Up to four actions sit side by side; with more,
+   there's one per row. **Action group, shared** adds a group on its own, so
+   that several triggers can use it: drag its handle into each trigger.
+4. **Run mode:** Toy, or Instruction game. There's always one run block,
+   and Run mode swaps it. For a game, choose the `instruction_trigger`. Each
+   of that trigger's groups then shows a `target` row: choose which trigger
+   it asks for.
 5. When **Problems** is empty, click **Download code.py** and copy it to the
    CIRCUITPY drive, along with the files listed under **Files for the Pico**.
 
@@ -50,8 +58,8 @@ setting that affects the toy. A sound sequence has one row per track: its
 Hovering over a block shows the code it becomes. Right-click a block and
 choose **More info** for an explanation of it and its parameters.
 
-**Tidy up** puts the blocks in columns, one for each step: hardware,
-actions, groups and triggers, then how the toy runs. Blocks keep their
+**Tidy up** puts the blocks in columns: shared devices with the triggers
+under them, actions, shared groups, then the run block. Blocks keep their
 top-to-bottom order within a column. Undo puts them back where they were.
 
 To change a toy later, click **Open code.py…** and pick its `code.py`. The
@@ -63,14 +71,19 @@ computer only.
 
 ## What it covers
 
-- **Hardware:** up to two MP3 players, and any number of LED strips and servos.
+- **Hardware:** up to two MP3 players, any number of LED strips, strip
+  sections and servos, and SPI buses for RFID readers (up to two; several
+  readers can share one).
 - **Actions:** `ActionSound`, `ActionSoundSequence`, `ActionAnimation`
-  (Solid, Blink, Chase, Comet, Pulse, Rainbow, with the Adafruit library's
-  named colours), `ActionServo`, `ActionLED`, and `ActionGroup` (inside a
-  trigger, or on its own and shared between triggers).
+  (Blink, Chase, ColorCycle, Comet, Pacman, Pulse, Rainbow, RainbowChase,
+  RainbowComet, RainbowSparkle, Solid, Sparkle and SparklePulse, with
+  (red, green, blue) colours and each pattern's settings behind **(+)**; or a
+  custom animation, with any class and its arguments typed in),
+  `ActionServo`, `ActionLED`, and `ActionGroup` (inside a trigger, or on its
+  own and shared between triggers).
 - **Triggers:** `ButtonTrigger`, `IrTrigger`, `ToggleTrigger`,
-  `ToggleSwitch`, `PingTrigger` and `Joystick`.
-- **How it runs:** `Toy` or `InstructionGame`.
+  `ToggleSwitch`, `PingTrigger`, `RfidTrigger` and `Joystick`.
+- **Run mode:** `Toy` or `InstructionGame`.
 - **Boards:** the Raspberry Pi Pico. Other boards can be added in
   `catalog.js` (see below).
 
@@ -114,7 +127,7 @@ the builder writes, the tests fail.
   pin pairs, and which pins to try first for each kind of hardware. It then
   appears in the page's **Board** list.
 - **A new kind of action, device or trigger:** add its entry in
-  `catalog.js`, its block in `blocks.js` (and the toolbox there), then teach
+  `catalog.js`, its block in `blocks.js` (and its place in the Add menus there), then teach
   `generator.js` to write its code. Label each parameter with its name in
   the library, and put rarely used ones in the block's (+) row with their
   library defaults. Add it to an example in `samples.js` so
