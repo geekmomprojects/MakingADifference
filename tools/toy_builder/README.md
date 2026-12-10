@@ -70,6 +70,14 @@ their top-to-bottom order. Undo puts them back where they were.
 Selecting a block highlights the lines of code it makes. Selecting a "use"
 oval in a group highlights its action's lines.
 
+**Wiring…** opens a separate window with a drawing of the Pico's pins,
+showing what each used pin connects to, and a wiring list in pin order. It
+also lists the power each part needs (3.3V, 5V or just GND), with notes on
+wiring it. The window keeps up with the blocks as they change, and has a
+**Print** button. Selecting a block highlights its pins there, and clicking
+a part there selects its block. If the browser blocks the window, allow
+pop-ups for the page.
+
 To change a toy later, click **Open…** and pick its file. **Save…** then
 suggests the same name (a new toy or an example suggests `code.py`). The
 builder reads the line at the end of the file to get the blocks back.
@@ -101,6 +109,7 @@ computer only.
 | File | What it does |
 |---|---|
 | `index.html`, `style.css`, `app.js` | The page and its buttons |
+| `wiring.html`, `wiring.js` | The wiring window: the Pico pin diagram and the wiring list |
 | `catalog.js` | Facts the blocks use: pins, colours, animation patterns, files the Pico needs |
 | `blocks.js` | The blocks, and the workspace behaviour (unique names, free pins, the next unused track for a new sound, renaming) |
 | `generator.js` | Turns the blocks into `code.py`, and checks for problems |
@@ -133,7 +142,8 @@ the builder writes, the tests fail.
   fake version of the class, with the same arguments, to
   `tests/desktop/run_with_fake_hardware.py`.
 - **A new board:** add it to `boards` in `catalog.js`: its pins, its UART
-  pin pairs, and which pins to try first for each kind of hardware. It then
+  pin pairs, which pins to try first for each kind of hardware, and its
+  header pins in order (for the wiring diagram). It then
   appears in the page's **Board** list.
 - **A new kind of action, device or trigger:** add its entry in
   `catalog.js`, its block in `blocks.js` (and its place in the Add menus there), then teach

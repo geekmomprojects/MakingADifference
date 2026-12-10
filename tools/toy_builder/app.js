@@ -171,12 +171,12 @@
     $("files").innerHTML = latest.files.map((f) => `<li>${escapeHtml(f)}</li>`).join("");
 
     try { localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(ToyBuilder.saveProject(ws))); } catch (e) { /* storage not available */ }
+    sendWiring();
   }
 
-  // Highlight the lines of code made by the selected block. A "use" oval
-  // shows its action's lines (or its group's, for a "use group" oval).
-  function showSelectedLines(scroll) {
-    if (!latest) return;
+  // The selected block, or for a "use" oval, its action (or its group, for a
+  // "use group" oval)
+  function selectedTarget() {
     let b = Blockly.common.getSelected();
     if (b && (ToyBuilder.USE_TYPES.includes(b.type) || b.type === "use_group")) {
       const isGroup = b.type === "use_group";
@@ -184,6 +184,13 @@
       b = ws.getAllBlocks(false).find((x) => (isGroup ? x.type === "group" : ToyBuilder.ACTION_TYPES.includes(x.type)) &&
         x.getFieldValue("NAME") === name) || null;
     }
+    return b;
+  }
+
+  // Highlight the lines of code made by the selected block
+  function showSelectedLines(scroll) {
+    if (!latest) return;
+    const b = selectedTarget();
     const id = b ? b.id : null;
     const pre = $("code");
     let first = null;
@@ -199,7 +206,38 @@
     }
   }
   ws.addChangeListener((e) => {
-    if (e.type === Blockly.Events.SELECTED) showSelectedLines(true);
+    if (e.type === Blockly.Events.SELECTED) { showSelectedLines(true); sendWiring(); }
+  });
+
+  // ---------- The wiring window ----------
+  // A separate window (wiring.html) with a diagram of the Pico's pins and a
+  // wiring list. The builder sends it the wiring after each change; clicking
+  // a part there selects its block here.
+  let wiringWindow = null;
+  function sendWiring() {
+    if (!wiringWindow || wiringWindow.closed || !latest) return;
+    const board = ToyBuilder.getBoard();
+    const target = selectedTarget();
+    wiringWindow.postMessage({
+      type: "toy-wiring", title: fileName,
+      board: { label: board.label, header: board.header, power: board.power },
+      wiring: latest.wiring,
+      hasErrors: latest.problems.some((p) => p.level === "error"),
+      selected: target ? target.id : null,
+    }, "*");
+  }
+  window.addEventListener("message", (e) => {
+    if (!wiringWindow || e.source !== wiringWindow || !e.data) return;
+    if (e.data.type === "wiring-ready") sendWiring();
+    if (e.data.type === "select-block") {
+      const block = ws.getBlockById(e.data.id);
+      if (block) { Blockly.common.setSelected(block); scrollIntoView(block); }
+    }
+  });
+  $("wiring").addEventListener("click", () => {
+    if (wiringWindow && !wiringWindow.closed) { wiringWindow.focus(); sendWiring(); return; }
+    wiringWindow = window.open("wiring.html", "toyWiring", "width=900,height=950");
+    if (!wiringWindow) showMessage("The browser blocked the wiring window. Allow pop-ups for this page, then click Wiring… again.", "error");
   });
 
   let pending = null;
@@ -450,6 +488,7 @@
   function setFileName(name) {
     fileName = name || "code.py";
     $("code-title").textContent = fileName;
+    sendWiring();
     try { localStorage.setItem(FILE_NAME_KEY, fileName); } catch (e) { /* storage not available */ }
   }
 

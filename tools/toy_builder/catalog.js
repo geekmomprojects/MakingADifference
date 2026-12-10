@@ -58,6 +58,21 @@
           "GP19", "GP20", "GP21", "GP22", "GP26", "GP27", "GP28",
         ],
         builtinLed: true,
+        // The board's header pins, by physical pin number (pin 1 first), for
+        // the wiring diagram. Pins 1-20 run down the left side (USB at the
+        // top) and pins 21-40 run up the right side.
+        header: [
+          "GP0", "GP1", "GND", "GP2", "GP3", "GP4", "GP5", "GND", "GP6", "GP7",
+          "GP8", "GP9", "GND", "GP10", "GP11", "GP12", "GP13", "GND", "GP14", "GP15",
+          "GP16", "GP17", "GND", "GP18", "GP19", "GP20", "GP21", "GND", "GP22", "RUN",
+          "GP26", "GP27", "GND", "GP28", "ADC_VREF", "3V3", "3V3_EN", "GND", "VSYS", "VBUS",
+        ],
+        // Where the power each part needs comes from, for the wiring list
+        power: {
+          "3V3": "3V3 (pin 36)",
+          "5V": "VBUS (pin 40) when the Pico is powered by USB, or the breakout board's 5V",
+          "GND": "GND (any GND pin)",
+        },
         // TX/RX pairs that work together as a UART (for MP3 players), and
         // which of the board's UARTs each pair belongs to. Two MP3 players
         // need pairs from different UARTs, so the Pico can have at most two.
@@ -148,6 +163,23 @@
       trigger_ping:     { cls: "PingTrigger",   module: "trigger_object.ping_trigger",   defaultName: "ping_sensor", slots: [["GROUPS", "", "action_groups"]] },
       trigger_rfid:     { cls: "RfidTrigger",   module: "trigger_object.rfid_trigger",   defaultName: "rfid_reader", slots: [["GROUPS", "", "action_groups"]] },
       trigger_joystick: { cls: "Joystick",      module: "trigger_object.joystick",       defaultName: "joystick",    slots: [["UP", "up", "up_action_groups"], ["DOWN", "down", "down_action_groups"], ["LEFT", "left", "left_action_groups"], ["RIGHT", "right", "right_action_groups"]] },
+    },
+
+    // How each kind of part is wired, for the wiring list: the power it
+    // needs ("3V3", "5V" or none), and a note
+    wiring: {
+      hw_mp3:           { power: "5V",  note: "Set the player's DIP switches to 1 = low, 2 = low, 3 = high." },
+      hw_strip:         { power: "5V",  note: "" },
+      hw_servo:         { power: "5V",  note: "Power the servo from 5V, not 3.3V." },
+      hw_spi:           { power: "",    note: "Every RFID reader on the bus connects to these three pins." },
+      act_led:          { power: "",    note: "The LED's long leg goes to the pin; its short leg goes through a resistor (about 330 ohms) to GND." },
+      trigger_button:   { power: "",    note: "The button goes between the pin and GND. No resistor needed." },
+      trigger_toggle:   { power: "",    note: "The switch goes between the pin and GND." },
+      trigger_switch:   { power: "",    note: "The switch goes between the pin and GND." },
+      trigger_ir:       { power: "3V3", note: "The sensor's output goes to the pin." },
+      trigger_ping:     { power: "5V",  note: "The Pico's pins take 3.3V at most: use a 3.3V sensor (like the HC-SR04P), or a voltage divider on echo." },
+      trigger_rfid:     { power: "3V3", note: "Power the reader from 3.3V, not 5V. It also connects to its SPI bus's pins." },
+      trigger_joystick: { power: "",    note: "Each switch goes between its pin and GND (one common wire to GND)." },
     },
 
     // Files each feature needs in the Pico's lib folder

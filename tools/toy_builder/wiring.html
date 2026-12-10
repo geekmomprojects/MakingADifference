@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wiring - Toy Code Builder</title>
+  <style>
+    :root {
+      --bg: #f3f5f4; --surface: #ffffff; --fg: #1d2421; --muted: #5b6661; --line: #d6ddd9;
+      --accent: #1f6f5c; --error: #b3261e; --error-bg: #fdecea; --hl: rgba(240, 184, 119, 0.35); --clash: #ffe066;
+      --font-body: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: "Cascadia Mono", Consolas, "SF Mono", Menlo, ui-monospace, monospace;
+      color-scheme: light;
+    }
+    * { box-sizing: border-box; }
+    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 14px; line-height: 1.45; }
+    header { display: flex; gap: 1rem; align-items: center; justify-content: space-between; padding: 0.6rem 1rem;
+      background: var(--surface); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 1; }
+    h1 { font-size: 1.15rem; margin: 0; }
+    h2 { font-size: 1rem; margin: 0 0 0.5rem; }
+    button { font: inherit; padding: 0.35rem 0.9rem; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--fg); cursor: pointer; }
+    button:hover { border-color: var(--muted); }
+    main { padding: 1rem; display: grid; gap: 1rem; }
+    section { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 0.8rem 1rem; }
+    .note { color: var(--muted); margin: 0.3rem 0 0; }
+    .warn { background: var(--clash); font-weight: 600; border-radius: 6px; padding: 0.4rem 0.7rem; margin: 0; }
+    .warn::before { content: "\26a0  "; }
+    #diagram svg { display: block; width: 100%; max-width: 820px; height: auto; margin: 0 auto; }
+    #diagram text { font-family: var(--font-body); }
+    #diagram .pinname { font-family: var(--font-mono); font-size: 11px; fill: #e4ece7; }
+    #diagram .num { font-size: 8px; fill: #ffffff; font-weight: 600; }
+    #diagram .label { font-size: 12px; font-weight: 600; }
+    #diagram .used { cursor: pointer; }
+    #diagram .sel .halo { fill: var(--hl); }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { text-align: left; padding: 0.3rem 0.6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+    td.pin { font-family: var(--font-mono); white-space: nowrap; }
+    tr[data-block] { cursor: pointer; }
+    tr.sel td { background: var(--hl); }
+    /* A pin used more than once: yellow highlight (red text means a power pin) */
+    tr.clash td { background: var(--clash); font-weight: 600; }
+    tr.clash.sel td { background: var(--clash); box-shadow: inset 0 0 0 2px #e0a040; }
+    #diagram .clash-mark { fill: var(--clash); }
+    #diagram g.clash text.label { fill: #1d2421; }
+    .swatch { display: inline-block; width: 0.75em; height: 0.75em; border-radius: 3px; margin-right: 0.4em; vertical-align: -0.05em; }
+    @media print {
+      body { background: #fff; }
+      header button, .screen-only { display: none; }
+      header { position: static; border: 0; }
+      section { border: 0; padding: 0; break-inside: avoid; }
+      tr.sel td { background: none; }
+      #diagram .sel .halo { fill: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 id="title">Wiring</h1>
+    <button type="button" id="print">Print</button>
+  </header>
+  <main>
+    <p id="waiting" class="note">Waiting for the Toy Code Builder… If this stays empty, close this window and click <strong>Wiring…</strong> in the builder again.</p>
+    <p id="problems" class="warn" hidden>The toy still has problems to fix, so its wiring may change.</p>
+    <section id="diagram-section" hidden>
+      <h2 id="board-label">Pico pins</h2>
+      <div id="diagram"></div>
+      <p class="note screen-only">The Pico seen from above, with its USB socket at the top. Click a part to select its block in the builder.</p>
+    </section>
+    <section id="pins-section" hidden>
+      <h2>Wiring list, in pin order</h2>
+      <table>
+        <thead><tr><th>Pico pin</th><th>Pin number</th><th>Connects to</th></tr></thead>
+        <tbody id="pins"></tbody>
+      </table>
+    </section>
+    <section id="parts-section" hidden>
+      <h2>Power and notes for each part</h2>
+      <table>
+        <thead><tr><th>Part</th><th>Power</th><th>Notes</th></tr></thead>
+        <tbody id="parts"></tbody>
+      </table>
+      <p id="power-notes" class="note"></p>
+    </section>
+  </main>
+  <script src="wiring.js"></script>
+</body>
+</html>

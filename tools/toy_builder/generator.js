@@ -523,8 +523,10 @@
         usePin(b.getFieldValue(f), who);
       }
     }
+    const clashPins = new Set();
     for (const [pin, users] of pinUsers) {
-      if (users.length > 1 && !users.every((who) => sharedRst.has(who))) error(`${pin === "LED" ? "The built-in LED" : `Pin ${pin}`} is used by ${users.join(" and ")}. Each pin can only be used once.`);
+      if (users.length > 1 && !users.every((who) => sharedRst.has(who))) clashPins.add(pin);
+      if (clashPins.has(pin)) error(`${pin === "LED" ? "The built-in LED" : `Pin ${pin}`} is used by ${users.join(" and ")}. Each pin can only be used once.`);
     }
 
     // ---- How it runs ----
@@ -649,6 +651,47 @@
     const constants = new Map();
     for (const [n] of settings) constants.set(n, (constants.get(n) || 0) + 1);
     for (const [n, count] of constants) if (count > 1) error(`Two blocks' names both make the pin setting ${n}. Rename one of them.`);
+    // ---- Wiring: each pin setting, and how each part is powered ----
+    const colourOf = (block) => (catalog.devices[block.type] ? catalog.colours.hardware :
+      catalog.triggers[block.type] ? catalog.colours.trigger : catalog.families.led.colour);
+    // A shared pin is one row, "shared MOSI for rfid_1, rfid_2", and
+    // highlights when any of the blocks that use it is selected
+    const readersOn = (spiName) => triggers.filter((t) => t.block.type === "trigger_rfid" && t.block.getFieldValue("DEVICE") === spiName).map((t) => t.block);
+    const roleOf = (constant) => constant.replace(/_PIN$/, "").split("_").pop();
+    const sharedText = (role, blocks) => `shared ${role} for ${blocks.length ? blocks.map((b) => b.getFieldValue("NAME")).join(", ") : "(no RFID readers yet)"}`;
+    const wiringPins = [];
+    for (const [n, v, text, block] of settings) {
+      if (!v.startsWith("board.")) continue;
+      const pin = v.slice("board.".length);
+      const row = { pin, text, block: block.id, blocks: [block.id], name: block.getFieldValue("NAME"), colour: colourOf(block), clash: clashPins.has(pin) };
+      if (block.type === "hw_spi") {
+        const readers = readersOn(row.name);
+        Object.assign(row, { text: sharedText(roleOf(n), readers), blocks: [block.id, ...readers.map((b) => b.id)] });
+      }
+      const same = !row.clash && wiringPins.find((r) => r.pin === pin);
+      if (same) {             // readers sharing one RST pin
+        const users = [...same.blocks, block.id].map((id) => ws.getBlockById(id));
+        Object.assign(same, { text: sharedText(roleOf(n), users), blocks: users.map((b) => b.id) });
+        continue;
+      }
+      wiringPins.push(row);
+    }
+    const wiring = {
+      pins: wiringPins,
+      parts: [...triggers.map((t) => t.block), ...[...actions.values()].map((a) => a.block).filter((b) => b.type === "act_led"),
+        ...[...devices.values()].map((d) => d.block)]
+        .filter((b) => catalog.wiring[b.type])
+        .map((b) => {
+          const builtin = b.type === "act_led" && b.getFieldValue("PIN") === "LED";
+          return {
+            name: b.getFieldValue("NAME"), block: b.id, colour: colourOf(b),
+            cls: (catalog.devices[b.type] || catalog.triggers[b.type] || catalog.actions[b.type]).cls,
+            power: builtin ? "" : catalog.wiring[b.type].power,
+            note: builtin ? "The Pico's built-in LED: nothing to wire." : catalog.wiring[b.type].note,
+          };
+        }),
+    };
+
     if (settings.length) {
       line("### --- Hardware settings. Change these to match how your toy is wired.");
       const w1 = Math.max(...settings.map((s) => s[0].length));
@@ -712,6 +755,6 @@
     if (usedTriggerTypes.has("trigger_ping")) files.push(...catalog.picoFiles.trigger_ping);
     if (usedTriggerTypes.has("trigger_rfid")) files.push(...catalog.picoFiles.trigger_rfid);
 
-    return { code: out.join("\n") + "\n", problems, files, lineBlocks };
+    return { code: out.join("\n") + "\n", problems, files, lineBlocks, wiring };
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);

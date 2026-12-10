@@ -392,6 +392,34 @@ const named = (ws, type, name) => ws.getBlocksByType(type, false).find((b) => b.
     assert.deepStrictEqual(linesOf(named(ws, "group", "flash")), ["flash"]);
     assert.deepStrictEqual(linesOf(ws.getBlocksByType("toy_run", false)[0]), ["toy", "toy.run()"]);
   });
+  await test("the wiring list: each pin, each part's power, and pins used twice", async () => {
+    const { result } = generateFrom([mp3(), led("light", "LED"), led("red", "GP7"), sound("a", 1),
+      button("button_a", "GP2", [group([use("led", "red"), use("sound", "a")], null, 2, "flash")])]);
+    const pins = result.wiring.pins.map((p) => `${p.pin} ${p.text}`).sort();
+    assert.deepStrictEqual(pins, ["GP2 button_a", "GP8 Pico TX -> mp3_player RX", "GP9 Pico RX <- mp3_player TX", "GP7 red", "LED light"].sort());
+    assert.ok(result.wiring.pins.every((p) => !p.clash));
+    const parts = Object.fromEntries(result.wiring.parts.map((p) => [p.name, p.power]));
+    assert.deepStrictEqual(parts, { button_a: "", red: "", light: "", mp3_player: "5V" });
+    assert.match(result.wiring.parts.find((p) => p.name === "light").note, /built-in LED/);
+    // Every pin in the board's header that the builder offers
+    const board = ToyBuilder.catalog.boards.pico;
+    assert.strictEqual(board.header.length, 40);
+    for (const pin of board.pins) assert.ok(board.header.includes(pin), pin);
+    // A pin used twice is marked
+    const clash = generateFrom([led("red", "GP2"), button("button_a", "GP2", [group([use("led", "red")])])]).result;
+    assert.deepStrictEqual(clash.wiring.pins.map((p) => p.clash), [true, true]);
+    // Shared pins are one row each: the SPI bus's pins, and an RST pin readers share
+    const g = () => [group([use("led", "light")])];
+    const { ws: rws, result: rfid } = generateFrom([led("light", "LED"), spiBus,
+      rfidReader("reader", [["dog", "92F88AEE", g()]]), rfidReader("reader_2", [["cat", "81DFA7A4", g()]], [], { CS_PIN: "GP7" })]);
+    const text = Object.fromEntries(rfid.wiring.pins.map((p) => [p.pin, p.text]));
+    assert.deepStrictEqual(text, { GP2: "shared SCK for reader, reader_2", GP3: "shared MOSI for reader, reader_2", GP4: "shared MISO for reader, reader_2",
+      GP6: "shared RST for reader, reader_2", GP5: "reader SDA (CS)", GP7: "reader_2 SDA (CS)", LED: "light" });
+    const ids = (...names) => names.map((n) => named(rws, n === "spi" ? "hw_spi" : "trigger_rfid", n).id);
+    assert.deepStrictEqual(rfid.wiring.pins.find((p) => p.pin === "GP2").blocks, ids("spi", "reader", "reader_2"));
+    assert.deepStrictEqual(rfid.wiring.pins.find((p) => p.pin === "GP6").blocks, ids("reader", "reader_2"));
+    assert.ok(rfid.wiring.pins.every((p) => !p.clash));
+  });
   await test("two motions on the same servo in one group", async () => {
     expectProblem([servo("arm", "GP12"), motion("wave", "arm"), motion("nod", "arm"),
       button("button_a", "GP16", [group([use("servo", "wave"), use("servo", "nod")])])],
