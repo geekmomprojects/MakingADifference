@@ -64,18 +64,18 @@
         uartPairs: [["GP8", "GP9", 1], ["GP0", "GP1", 0], ["GP4", "GP5", 1], ["GP12", "GP13", 0], ["GP16", "GP17", 0], ["GP20", "GP21", 1]],
         // Clock/MOSI/MISO sets that work together as an SPI bus (for RFID
         // readers), and which of the board's SPI buses each set belongs to
-        spiPins: [["GP2", "GP3", "GP4", 0], ["GP18", "GP19", "GP16", 0], ["GP10", "GP11", "GP12", 1], ["GP14", "GP15", "GP8", 1]],
+        spiPins: [["GP18", "GP19", "GP16", 0], ["GP2", "GP3", "GP4", 0], ["GP10", "GP11", "GP12", 1], ["GP14", "GP15", "GP8", 1]],
         // Pins tried first (in order) when a new block needs a free pin
         preferredPins: {
-          button: ["GP16", "GP17", "GP18", "GP19", "GP15", "GP14", "GP13", "GP10", "GP11"],
-          strip:  ["GP27", "GP26", "GP22", "GP28"],
-          servo:  ["GP12", "GP13", "GP18", "GP19"],
-          trig:   ["GP4", "GP2", "GP6"],
-          echo:   ["GP5", "GP3", "GP7"],
-          stick:  ["GP21", "GP20", "GP26", "GP27"],
+          button: ["GP2", "GP3", "GP6", "GP7", "GP15", "GP13", "GP10", "GP11", "GP14"],
+          strip:  ["GP27", "GP26", "GP10", "GP11"],
+          servo:  ["GP12", "GP13", "GP10", "GP11", "GP14"],
+          trig:   ["GP4", "GP17"],
+          echo:   ["GP5", "GP22"],
+          stick:  ["GP21", "GP20", "GP26", "GP28"],
           led:    ["LED", "GP2", "GP3", "GP6", "GP7"],
-          rst:    ["GP6", "GP8", "GP9", "GP13"],
-          cs:     ["GP5", "GP7", "GP9", "GP13"],
+          rst:    ["GP14"],
+          cs:     ["GP10", "GP11", "GP20", "GP21"],
         },
       },
     },

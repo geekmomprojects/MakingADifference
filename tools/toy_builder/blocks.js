@@ -236,9 +236,12 @@
         if (this.optionsOpen) state.open = true;
         if (this.trackCount !== undefined) state.tracks = this.trackCount;
         if (this.actionSlots !== undefined) state.actions = this.actionSlots;
+        if (this.tagCount) state.tags = this.tagRows();
         return Object.keys(state).length ? state : null;
       },
       loadExtraState(state) {
+        state = state || {};
+        if (this.tagCount !== undefined) this.setTags(state.tags || []);
         if (this.trackCount !== undefined && state.tracks) this.setTrackCount(state.tracks);
         if (this.actionSlots !== undefined && state.actions) this.setActionSlots(state.actions);
         this.optionsOpen = !!state.open;
@@ -291,13 +294,20 @@
     return nameOptions(names);
   }
 
+  // A trigger's lists of action groups: [input, target suffix, keyword]. Most
+  // triggers have a fixed set (see catalog.js); an RFID reader also has one
+  // for each named tag (keyword null: they're written as tag_action_groups).
+  ToyBuilder.slotsOf = (b) => (b.type === "trigger_rfid"
+    ? [...b.tagRows().map(([name], i) => ["TAG" + i, name, null]), ...catalog.triggers[b.type].slots]
+    : catalog.triggers[b.type].slots);
+
   // Things an instruction can ask for: each trigger, or one direction of a
   // switch or joystick. Value "joystick|up", shown as in the code: "joystick.up".
   ToyBuilder.getTargets = function () {
     const targets = [];
     for (const b of blocksOf(TRIGGER_TYPES)) {
       const name = b.getFieldValue("NAME");
-      for (const [, suffix] of catalog.triggers[b.type].slots) {
+      for (const [, suffix] of ToyBuilder.slotsOf(b)) {
         targets.push({ value: suffix ? `${name}|${suffix}` : name, text: suffix ? `${name}.${suffix}` : name, block: b, suffix });
       }
     }
@@ -379,7 +389,7 @@
         .appendField(new Blockly.FieldDropdown(() => ToyBuilder.getBoard().spiPins.map(([c, mo, mi, n]) => [`${c}, ${mo}, ${mi}  (SPI${n})`, `${c},${mo},${mi}`])), "PINS");
       this.setColour(colours.hardware);
       this.infoTitle = "SPI bus";
-      describe(this, "The SPI bus that RFID readers are connected to. Connect the Pico's clock pin to each reader's SCK, MOSI to MOSI, and MISO to MISO.\n\nSeveral readers can share one SPI bus: each reader also has its own rst_pin and cs_pin, chosen on its RfidTrigger block.\n\nThe Pico has two SPI buses (SPI0 and SPI1); each pin set in the list belongs to one of them.");
+      describe(this, "The SPI bus that RFID readers are connected to. Connect the Pico's clock pin to each reader's SCK, MOSI to MOSI, and MISO to MISO.\n\nSeveral readers can share one SPI bus: each reader also has its own cs_pin, and they can share one rst_pin, chosen on each RfidTrigger block.\n\nThe Pico has two SPI buses (SPI0 and SPI1); each pin set in the list belongs to one of them.");
     },
   });
 
@@ -704,8 +714,8 @@
   const restartSpec = (def) => ({ name: "ALLOW_RESTART", label: "allow_restart", field: boolField(), def });
   const OPTIONAL_HELP = "\n\nClick (+) for more parameters:\nrandom_actions: True plays a random group each time. False plays the groups in order.\nallow_restart: what happens if it's activated while its actions are playing. True starts the next group; False just stops.";
 
-  function triggerBlock(type, build, info) {
-    defineBlock(type, {
+  function triggerBlock(type, build, info, methods) {
+    defineBlock(type, Object.assign({
       init() {
         const t = catalog.triggers[type];
         header(this, t.cls, t.defaultName);
@@ -738,7 +748,7 @@
           Blockly.Events.setGroup(false);
         }
       },
-    });
+    }, methods));
   }
   const groupSlot = (block, input, keyword) => block.appendStatementInput(input).setCheck("Group").appendField(keyword + ":")
     .appendField(new Blockly.FieldImage(icons.plus, 16, 16, "Add an action group", (f) => f.getSourceBlock().addGroupTo(input)), input + "_ADD");
@@ -747,21 +757,21 @@
     param(this.appendDummyInput(), "pin", pinField(), "PIN");
     addOptional(this, [randomSpec(), restartSpec("True")]);
     groupSlot(this, "GROUPS", "action_groups");
-    this.setFieldValue("GP16", "PIN");
+    this.setFieldValue("GP2", "PIN");
   }, "A push button connected between the pin and GND. Each press plays the next action group in action_groups." + OPTIONAL_HELP);
 
   triggerBlock("trigger_ir", function () {
     param(this.appendDummyInput(), "pin", pinField(), "PIN");
     addOptional(this, [randomSpec(), restartSpec("True")]);
     groupSlot(this, "GROUPS", "action_groups");
-    this.setFieldValue("GP19", "PIN");
+    this.setFieldValue("GP13", "PIN");
   }, "An IR sensor whose output is connected to the pin. It triggers when the output goes low." + OPTIONAL_HELP);
 
   triggerBlock("trigger_toggle", function () {
     param(this.appendDummyInput(), "pin", pinField(), "PIN");
     addOptional(this, [randomSpec(), restartSpec("False"), { name: "TOGGLE_BOTH", label: "toggle_both", field: boolField(), def: "True" }]);
     groupSlot(this, "GROUPS", "action_groups");
-    this.setFieldValue("GP18", "PIN");
+    this.setFieldValue("GP6", "PIN");
   }, "A toggle switch between the pin and GND that plays the same groups whichever way it's flipped. (To play different groups for on and off, use ToggleSwitch.)" + OPTIONAL_HELP +
      "\ntoggle_both: True triggers when the switch is flipped either way. False triggers only when it's switched off.");
 
@@ -786,18 +796,86 @@
 
   const gainSpec = () => ({ name: "GAIN", label: "gain", def: "33",
     field: new Blockly.FieldDropdown(["18", "23", "33", "38", "43", "48"].map((g) => [g, g])) });
+  // An RFID reader can have named tags: each has a row "tag: dog  tag_ids: 92F88AEE"
+  // and its own action_groups. The action_groups at the end are for any other tag.
+  // Tag IDs are typed as the serial monitor shows them; "92:f8:8a:ee" becomes "92F88AEE".
+  const tagIdsValidator = (text) => String(text).toUpperCase().split(/[\s,;]+/)
+    .map((id) => id.replace(/[^0-9A-F]/g, "")).filter(Boolean).join(", ");
+  const RFID_TAG_METHODS = {
+    tagCount: 0,
+    // [name, tag IDs] for each named tag
+    tagRows() {
+      const rows = [];
+      for (let i = 0; i < this.tagCount; i++) rows.push([this.getFieldValue("TAGNAME" + i), this.getFieldValue("TAGIDS" + i)]);
+      return rows;
+    },
+    // Rebuild the tag rows. (Groups in the tag lists must be taken out first: see changeTags.)
+    setTags(rows) {
+      for (let i = 0; i < this.tagCount; i++) { this.removeInput("TAGROW" + i); this.removeInput("TAG" + i); }
+      this.tagCount = rows.length;
+      rows.forEach(([name, ids], i) => {
+        const row = this.appendDummyInput("TAGROW" + i);
+        param(row, "tag", new Blockly.FieldTextInput(name, nameValidator), "TAGNAME" + i);
+        param(row, "tag_ids", new Blockly.FieldTextInput(ids, tagIdsValidator), "TAGIDS" + i);
+        row.appendField(new Blockly.FieldImage(icons.minus, 16, 16, "Remove this tag and its action groups", (f) => f.getSourceBlock().changeTags(i)), "TAGREMOVE" + i);
+        this.appendStatementInput("TAG" + i).setCheck("Group").appendField("action_groups:")
+          .appendField(new Blockly.FieldImage(icons.plus, 16, 16, "Add an action group", (f) => f.getSourceBlock().addGroupTo("TAG" + i)), "TAG" + i + "_ADD");
+        this.moveInputBefore("TAGROW" + i, "ADDTAG");
+        this.moveInputBefore("TAG" + i, "ADDTAG");
+      });
+      this.setFieldValue(rows.length ? "action_groups (any other tag):" : "action_groups:", "GROUPS_LABEL");
+      if (this.rendered && this.queueRender) this.queueRender();
+    },
+    // Add a named tag (removeIndex null), or remove one and its action groups
+    changeTags(removeIndex) {
+      if (this.isInFlyout) return;
+      const rows = this.tagRows();
+      const lists = rows.map((row, i) => this.getInputTargetBlock("TAG" + i));
+      const oldHeight = this.rendered ? this.getHeightWidth().height : 0;
+      Blockly.Events.setGroup(true);       // one step to undo
+      try {
+        // Take the groups out, so they can go back in with their tags
+        lists.forEach((b) => { if (b) b.unplug(); });
+        const before = JSON.stringify(this.saveExtraState());
+        let removed = null;
+        if (removeIndex === null) {
+          const taken = rows.map((r) => r[0]);
+          rows.push([uniqueName("tag_a", taken), ""]);
+          lists.push(null);
+        } else {
+          rows.splice(removeIndex, 1);
+          removed = lists.splice(removeIndex, 1)[0];
+        }
+        this.setTags(rows);
+        if (Blockly.Events.isEnabled()) Blockly.Events.fire(new Blockly.Events.BlockChange(this, "mutation", null, before, JSON.stringify(this.saveExtraState())));
+        lists.forEach((b, i) => { if (b) this.getInput("TAG" + i).connection.connect(b.previousConnection); });
+        if (removed) removed.dispose(false);
+        if (this.rendered) {
+          if (Blockly.renderManagement && Blockly.renderManagement.triggerQueuedRenders) Blockly.renderManagement.triggerQueuedRenders(this.workspace);
+          if (ToyBuilder.onBlockGrew) ToyBuilder.onBlockGrew(this, oldHeight);
+        }
+      } finally {
+        Blockly.Events.setGroup(false);
+      }
+    },
+  };
   triggerBlock("trigger_rfid", function () {
     const row = this.appendDummyInput();
     param(row, "spi", new Blockly.FieldDropdown(() => deviceMenu(["hw_spi"])), "DEVICE");
     param(row, "rst_pin", pinField(), "RST_PIN");
     param(row, "cs_pin", pinField(), "CS_PIN");
     addOptional(this, [gainSpec(), randomSpec(), restartSpec("True")]);
-    groupSlot(this, "GROUPS", "action_groups");
-    this.setFieldValue("GP6", "RST_PIN");
-    this.setFieldValue("GP5", "CS_PIN");
-  }, "An RC522 RFID reader. It triggers when a tag (a card, key fob or sticker) is put on the reader. Leaving the tag there doesn't trigger it again: take it off and put it back.\n\nspi: the SPI bus the reader is connected to (its SCK, MOSI and MISO pins). Several readers can share one.\nrst_pin: the pin connected to the reader's RST pin.\ncs_pin: the pin connected to the reader's SDA pin (also called CS).\n\nPower the reader from 3.3V, not 5V." +
-     "\n\nClick (+) for more parameters:\ngain: how sensitive the reader is, in dB. Raise it if tags aren't read through the toy's case; lower it if a tag very close to the reader is missed." +
-     OPTIONAL_HELP.replace("\n\nClick (+) for more parameters:", ""));
+    this.appendDummyInput("ADDTAG")
+      .appendField(new Blockly.FieldImage(icons.plus, 16, 16, "Add a named tag", (f) => f.getSourceBlock().changeTags(null)))
+      .appendField("add a named tag");
+    this.appendStatementInput("GROUPS").setCheck("Group").appendField(new Blockly.FieldLabel("action_groups:"), "GROUPS_LABEL")
+      .appendField(new Blockly.FieldImage(icons.plus, 16, 16, "Add an action group", (f) => f.getSourceBlock().addGroupTo("GROUPS")), "GROUPS_ADD");
+    this.setFieldValue("GP14", "RST_PIN");
+    this.setFieldValue("GP10", "CS_PIN");
+  }, "An RC522 RFID reader. It triggers when a tag (a card, key fob or sticker) is put on the reader. Leaving the tag there doesn't trigger it again: take it off and put it back.\n\nspi: the SPI bus the reader is connected to (its SCK, MOSI and MISO pins). Several readers can share one.\nrst_pin: the pin connected to the reader's RST pin. Several readers can share one.\ncs_pin: the pin connected to the reader's SDA pin (also called CS). Each reader needs its own.\n\nPower the reader from 3.3V, not 5V." +
+     "\n\nNamed tags: to play different action groups for different tags, click (+) by \"add a named tag\". Give the tag a name, like dog, and type its tag ID: put the tag on the reader and the serial monitor shows it, like \"rfid_reader read tag 92F88AEE\". Several tags can share a name: separate their IDs with commas. Each named tag has its own action_groups, and the last action_groups are for any other tag. In an instruction game, each named tag (like rfid_reader.dog) can be a target." +
+     "\n\nClick (+) by the name for more parameters:\ngain: how sensitive the reader is, in dB. Raise it if tags aren't read through the toy's case; lower it if a tag very close to the reader is missed." +
+     OPTIONAL_HELP.replace("\n\nClick (+) for more parameters:", ""), RFID_TAG_METHODS);
 
   triggerBlock("trigger_joystick", function () {
     const row = this.appendDummyInput();
@@ -813,7 +891,7 @@
     this.setFieldValue("GP21", "UP_PIN");
     this.setFieldValue("GP20", "DOWN_PIN");
     this.setFieldValue("GP26", "LEFT_PIN");
-    this.setFieldValue("GP27", "RIGHT_PIN");
+    this.setFieldValue("GP28", "RIGHT_PIN");
   }, "A 4-way joystick: four switches, each between its pin and GND. Each direction plays its own action groups. Directions with no groups are left out of the code, and their pins aren't used.\n\nIn an instruction game, each direction (like joystick.up) can be a target." + OPTIONAL_HELP);
 
   // ---------- How the toy runs ----------
@@ -935,6 +1013,9 @@
       used.push(...block.getFieldValue("PINS").split(","));
     }
     for (const [field, role] of Object.entries(ToyBuilder.PIN_FIELDS[block.type] || {})) {
+      // RFID readers share one RST pin: a new reader uses the other readers' one
+      const otherReader = block.type === "trigger_rfid" && field === "RST_PIN" && blocksOf("trigger_rfid").find((b) => b !== block);
+      if (otherReader) { block.setFieldValue(otherReader.getFieldValue("RST_PIN"), field); continue; }
       const pin = block.getFieldValue(field);
       if (used.includes(pin)) {
         const choices = (board.preferredPins[role] || []).concat(board.pins).filter((p) => p !== "LED" || board.builtinLed);
@@ -1015,6 +1096,15 @@
         for (const id of e.ids) {
           const block = ws.getBlockById(id);
           if (block && !block.isInFlyout) setUpNewBlock(block);
+        }
+      }
+      if (e.type === Blockly.Events.BLOCK_CHANGE && e.element === "field" && /^TAGNAME\d+$/.test(e.name || "")) {
+        const reader = ws.getBlockById(e.blockId);
+        if (reader && reader.type === "trigger_rfid" && !reader.tagRows().some(([n]) => n === e.oldValue)) {
+          const name = reader.getFieldValue("NAME");
+          for (const g of blocksOf("group")) {
+            if (g.getFieldValue("TARGET") === `${name}|${e.oldValue}`) setListedValue(g, "TARGET", `${name}|${e.newValue}`);
+          }
         }
       }
       if (e.type === Blockly.Events.BLOCK_CHANGE && e.element === "field" && e.name === "NAME") {

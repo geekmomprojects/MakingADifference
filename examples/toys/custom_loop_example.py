@@ -8,7 +8,7 @@
 # Write the loop out yourself when you want to see how it works, or want to
 # change how the toy responds.
 #
-# Hardware: two push buttons on GP16 and GP17. The Pico's built-in LED lights up.
+# Hardware: two push buttons on GP2 and GP3. The Pico's built-in LED lights up.
 
 import board
 
@@ -17,9 +17,9 @@ from action_object.action_group import ActionGroup
 from trigger_object.button_trigger import ButtonTrigger
 
 ### --- Hardware settings. Change these to match how your toy is wired.
-# board.GP16 means the pin labelled GP16 on the Pico (not the 16th physical pin)
-BUTTON_A_PIN = board.GP16  # Button A
-BUTTON_B_PIN = board.GP17  # Button B
+# board.GP2 means the pin labelled GP2 on the Pico (not the 2nd physical pin)
+BUTTON_A_PIN = board.GP2   # Button A
+BUTTON_B_PIN = board.GP3   # Button B
 LED_PIN      = board.LED   # The Pico's built-in LED
 
 

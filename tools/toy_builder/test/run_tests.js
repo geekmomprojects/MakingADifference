@@ -195,8 +195,8 @@ const named = (ws, type, name) => ws.getBlocksByType(type, false).find((b) => b.
     assert.match(code, /\nvoice = DYPlayer\(uart=busio\.UART\(VOICE_TX_PIN, VOICE_RX_PIN, baudrate=9600\)\)/);
     assert.match(code, /\nhello = ActionSound\(player=voice, track_num=1\)/);
     assert.match(code, /\nspi = busio\.SPI\(clock=SPI_SCK_PIN, MOSI=SPI_MOSI_PIN, MISO=SPI_MISO_PIN\)/);
-    assert.match(code, /\nSPI_SCK_PIN +=  ?board\.GP10 /);
-    assert.match(code, /\nrfid_reader = RfidTrigger\("rfid_reader", spi=spi, rst_pin=RFID_READER_RST_PIN, cs_pin=RFID_READER_CS_PIN, action_groups=\[tag_hello\], gain=38\)/);
+    assert.match(code, /\nSPI_SCK_PIN +=  ?board\.GP18 /);
+    assert.match(code, /\nrfid_reader = RfidTrigger\("rfid_reader", spi=spi, rst_pin=RFID_READER_RST_PIN, cs_pin=RFID_READER_CS_PIN, tags=\{"star": \["92F88AEE", "81DFA7A4"\]\}, tag_action_groups=\{"star": \[star_beep\]\}, action_groups=\[tag_hello\], gain=38\)/);
     assert.match(code, /\nfrom trigger_object\.rfid_trigger import RfidTrigger\n/);
     assert.ok(ToyBuilder.generate(load(ToyBuilder.samples["Every kind of trigger"])).files.includes("rc522.py"));
   });
@@ -311,6 +311,75 @@ const named = (ws, type, name) => ws.getBlocksByType(type, false).find((b) => b.
     const { result } = generateFrom(two);
     assert.deepStrictEqual(result.problems, []);
     runOnFakeHardware(result.code, "two_rfid_readers");
+    // Two readers sharing one RST pin: fine. Sharing a CS pin isn't.
+    const shared = (cs2) => [led("light", "LED"), spi("spi", "GP18,GP19,GP16"), reader("spi"),
+      Object.assign(reader("spi"), { fields: { NAME: "reader_2", DEVICE: "spi", RST_PIN: "GP6", CS_PIN: cs2 } })];
+    assert.deepStrictEqual(generateFrom(shared("GP7")).result.problems, []);
+    expectProblem(shared("GP5"), /Pin GP5 is used by reader \(cs\) and reader_2 \(cs\)/);
+  });
+  // An RFID reader with named tags: tags = [[name, ids, [groups]]]
+  const rfidReader = (name, tags, other = [], fields = {}) => ({ type: "trigger_rfid",
+    extraState: { tags: tags.map(([n, ids]) => [n, ids]) },
+    fields: Object.assign({ NAME: name, DEVICE: "spi", RST_PIN: "GP6", CS_PIN: "GP5" },
+      ...tags.map(([n, ids], i) => ({ ["TAGNAME" + i]: n, ["TAGIDS" + i]: ids })), fields),
+    inputs: Object.assign({}, ...tags.map(([, , groups], i) => (groups.length ? { ["TAG" + i]: { block: chain(groups) } } : {})),
+      other.length ? { GROUPS: { block: chain(other) } } : {}) });
+  const spiBus = { type: "hw_spi", fields: { NAME: "spi", PINS: "GP2,GP3,GP4" } };
+  await test("an RFID reader's named tags, each with its own groups", async () => {
+    const { result } = generateFrom([led("light", "LED"), led("red", "GP9"), spiBus,
+      rfidReader("reader", [["dog", "92F88AEE", [group([use("led", "light")], null, 2, "bark")]],
+                            ["cat", "81DFA7A4, 1A2B3C4D", [group([use("led", "red")], null, 2, "meow")]]])]);
+    assert.deepStrictEqual(result.problems, []);
+    assert.match(result.code.replace(/\n\s+/g, " "), /reader = RfidTrigger\("reader", spi=spi, rst_pin=READER_RST_PIN, cs_pin=READER_CS_PIN, tags=\{"dog": \["92F88AEE"\], "cat": \["81DFA7A4", "1A2B3C4D"\]\}, tag_action_groups=\{"dog": \[bark\], "cat": \[meow\]\}\)/);
+    runOnFakeHardware(result.code, "rfid_named_tags");
+  });
+  await test("mistakes in an RFID reader's named tags", async () => {
+    const one = (tags) => [led("light", "LED"), spiBus, rfidReader("reader", tags, [group([use("led", "light")])])];
+    const g = () => [group([use("led", "light")])];
+    expectProblem(one([["dog", "", g()]]), /The tag dog on reader has no tag IDs/);
+    expectProblem(one([["dog", "92F88A", g()]]), /has the tag ID 92F88A, but tag IDs have 8 letters and numbers/);
+    expectProblem(one([["dog", "92F88AEE", g()], ["cat", "92F88AEE", g()]]), /The tag ID 92F88AEE is in two of reader's tags: dog and cat/);
+    expectProblem(one([["dog", "92F88AEE", g()], ["dog", "81DFA7A4", g()]]), /reader has two tags named dog/);
+    expectProblem(one([["update", "92F88AEE", g()]]), /can't be called update, because the reader uses that name itself/);
+    expectProblem(one([["dog", "92F88AEE", []]]), /The tag dog on reader has no action groups/);
+  });
+  await test("adding and removing a named tag keeps each tag's groups, and undo puts it back", async () => {
+    const ws = load(project([led("light", "LED"), led("red", "GP9"), spiBus,
+      rfidReader("reader", [["dog", "92F88AEE", [group([use("led", "light")], null, 2, "bark")]],
+                            ["cat", "81DFA7A4", [group([use("led", "red")], null, 2, "meow")]]])]));
+    await waitForEvents();
+    const reader = named(ws, "trigger_rfid", "reader");
+    const listOf = (i) => ToyBuilder.chainOf(reader, "TAG" + i).map((b) => b.getFieldValue("NAME"));
+    reader.changeTags(null);                               // (+) add a named tag
+    await waitForEvents();
+    assert.deepStrictEqual(reader.tagRows(), [["dog", "92F88AEE"], ["cat", "81DFA7A4"], ["tag_a", ""]]);
+    assert.deepStrictEqual([listOf(0), listOf(1), listOf(2)], [["bark"], ["meow"], []]);
+    reader.changeTags(0);                                  // (-) remove dog and its group
+    await waitForEvents();
+    assert.deepStrictEqual(reader.tagRows(), [["cat", "81DFA7A4"], ["tag_a", ""]]);
+    assert.deepStrictEqual(listOf(0), ["meow"]);
+    assert.strictEqual(named(ws, "group", "bark"), undefined);
+    ws.undo(false); await waitForEvents();                 // one undo brings dog and bark back
+    assert.deepStrictEqual(reader.tagRows(), [["dog", "92F88AEE"], ["cat", "81DFA7A4"], ["tag_a", ""]]);
+    assert.deepStrictEqual([listOf(0), listOf(1)], [["bark"], ["meow"]]);
+    const reopened = load(ToyBuilder.saveProject(ws));     // saved and reopened
+    assert.deepStrictEqual(named(reopened, "trigger_rfid", "reader").tagRows(), [["dog", "92F88AEE"], ["cat", "81DFA7A4"], ["tag_a", ""]]);
+  });
+  await test("a named tag can be an instruction's target, and renaming it updates the target", async () => {
+    const ws = load(project([led("light", "LED"), led("red", "GP9"), led("blue", "GP10"), spiBus,
+      button("button_a", "GP16", [group([use("led", "light")], "reader|dog", 2, "ask_dog")]),
+      rfidReader("reader", [["dog", "92F88AEE", [group([use("led", "red")], null, 2, "bark")]]], [group([use("led", "blue")], null, 2, "other")]),
+      { type: "game_run", fields: { INSTRUCTIONS: "button_a" } }]));
+    await waitForEvents();
+    let result = ToyBuilder.generate(ws);
+    assert.deepStrictEqual(errors(result), []);
+    assert.match(result.code, /ask_dog\.set_data\("target", reader\.dog\)/);
+    runOnFakeHardware(result.code, "rfid_tag_target");
+    named(ws, "trigger_rfid", "reader").setFieldValue("puppy", "TAGNAME0");
+    await waitForEvents();
+    result = ToyBuilder.generate(ws);
+    assert.deepStrictEqual(errors(result), []);
+    assert.match(result.code, /ask_dog\.set_data\("target", reader\.puppy\)/);
   });
   await test("two motions on the same servo in one group", async () => {
     expectProblem([servo("arm", "GP12"), motion("wave", "arm"), motion("nod", "arm"),
@@ -420,20 +489,20 @@ const named = (ws, type, name) => ws.getBlocksByType(type, false).find((b) => b.
     const field = (type, f) => ws.getBlocksByType(type, true).map((b) => b.getFieldValue(f));
     assert.deepStrictEqual(names("act_sound").sort(), ["song_1", "song_2"]);
     assert.deepStrictEqual(names("trigger_button"), ["button_a", "button_b"]);
-    assert.deepStrictEqual(field("trigger_button", "PIN"), ["GP16", "GP17"]);
+    assert.deepStrictEqual(field("trigger_button", "PIN"), ["GP2", "GP3"]);
     assert.deepStrictEqual(names("hw_strip"), ["strip_1", "strip_2"]);
     assert.deepStrictEqual(field("hw_strip", "PIN"), ["GP27", "GP26"]);
     assert.deepStrictEqual(names("group"), ["group_1", "group_2"]);
     assert.deepStrictEqual(names("hw_mp3"), ["mp3_player", "mp3_player_2"]);
     assert.deepStrictEqual(field("hw_mp3", "UART"), ["GP8,GP9", "GP0,GP1"]);      // the second player is on the other UART
-    // An SPI bus, then two RFID readers: they pick the bus, and their own free pins
+    // An SPI bus, then two RFID readers: they pick the bus, share one RST pin, and each get a free CS pin
     ws.newBlock("hw_spi"); await waitForEvents();
     ws.newBlock("trigger_rfid"); await waitForEvents();
     ws.newBlock("trigger_rfid"); await waitForEvents();
-    assert.deepStrictEqual(field("hw_spi", "PINS"), ["GP2,GP3,GP4"]);
+    assert.deepStrictEqual(field("hw_spi", "PINS"), ["GP18,GP19,GP16"]);
     assert.deepStrictEqual(field("trigger_rfid", "DEVICE"), ["spi", "spi"]);
-    assert.deepStrictEqual(field("trigger_rfid", "RST_PIN"), ["GP6", "GP13"]);     // GP8 and GP9 are the MP3 player's
-    assert.deepStrictEqual(field("trigger_rfid", "CS_PIN"), ["GP5", "GP7"]);
+    assert.deepStrictEqual(field("trigger_rfid", "RST_PIN"), ["GP14", "GP14"]);
+    assert.deepStrictEqual(field("trigger_rfid", "CS_PIN"), ["GP10", "GP11"]);
     ws.getBlocksByType("hw_spi", false)[0].setFieldValue("bus", "NAME"); await waitForEvents();
     assert.deepStrictEqual(field("trigger_rfid", "DEVICE"), ["bus", "bus"]);      // renaming the bus updates the readers
   });

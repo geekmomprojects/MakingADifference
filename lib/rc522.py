@@ -1,13 +1,13 @@
 # A small driver for the RC522 RFID reader (MFRC522 chip), enough to tell
 # whether a tag is on the reader and read its ID.
 #
-# Several readers can share one SPI bus (SCK, MOSI, MISO). Each reader has its
-# own RST pin and its own CS pin (labelled SDA on the reader board).
+# Several readers can share one SPI bus (SCK, MOSI, MISO) and one RST pin.
+# Each reader has its own CS pin (labelled SDA on the reader board).
 #
 #     import board, busio
 #     from rc522 import RC522
-#     spi    = busio.SPI(clock=board.GP2, MOSI=board.GP3, MISO=board.GP4)
-#     reader = RC522(spi, rst=board.GP6, cs=board.GP5)
+#     spi    = busio.SPI(clock=board.GP18, MOSI=board.GP19, MISO=board.GP16)
+#     reader = RC522(spi, rst=board.GP14, cs=board.GP10)
 #     print(reader.read_tag_id())      # e.g. "1A2B3C4D", or None if there's no tag
 #
 # Tag IDs are the first 4 bytes the tag sends, as hex. That's the whole ID of
@@ -51,6 +51,15 @@ _TIMEOUT_TICKS = 10
 # The receiver gains the chip can use, in dB, and the value for each one
 _GAINS = {18: 0x00, 23: 0x10, 33: 0x40, 38: 0x50, 43: 0x60, 48: 0x70}
 
+# RST pins in use: [pin, its DigitalInOut, how many readers use it]
+_rst_pins = []
+
+def _find_rst(pin):
+    for entry in _rst_pins:
+        if entry[0] == pin:
+            return entry
+    return None
+
 class RC522:
     # gain: the reader's receiver gain in dB: 18, 23, 33, 38, 43 or 48.
     # Higher gain reads tags further away, but too high and the reader can't
@@ -64,12 +73,21 @@ class RC522:
     def __init__(self, spi, rst, cs, gain=DEFAULT_GAIN, baudrate=100000):
         if gain not in _GAINS:
             raise ValueError("RFID reader gain must be one of 18, 23, 33, 38, 43 or 48 (dB), not " + str(gain))
-        # A hardware reset: RST low, then high
-        self._rst = digitalio.DigitalInOut(rst)
-        self._rst.switch_to_output(value=False)
-        time.sleep(0.01)
-        self._rst.value = True
-        time.sleep(0.05)                            # time for the reader's oscillator to start
+        # Several readers can share one RST pin. The first reader on the pin
+        # does a hardware reset (RST low, then high), which resets them all;
+        # the others don't do it again, or they'd reset the readers already set up.
+        self._rst_pin = rst
+        shared = _find_rst(rst)
+        if shared is None:
+            self._rst = digitalio.DigitalInOut(rst)
+            self._rst.switch_to_output(value=False)
+            time.sleep(0.01)
+            self._rst.value = True
+            time.sleep(0.05)                        # time for the reader's oscillator to start
+            _rst_pins.append([rst, self._rst, 1])
+        else:
+            self._rst = shared[1]
+            shared[2] += 1
         self._cs = digitalio.DigitalInOut(cs)
         self._device = SPIDevice(spi, self._cs, baudrate=baudrate)
         self._out = bytearray(2)
@@ -101,9 +119,15 @@ class RC522:
     def is_connected(self):
         return self.version() not in (0x00, 0xFF)
 
-    # Release the RST and CS pins, so they can be used for something else
+    # Release the CS pin, and the RST pin if no other reader shares it, so they
+    # can be used for something else
     def deinit(self):
-        self._rst.deinit()
+        shared = _find_rst(self._rst_pin)
+        if shared is not None:
+            shared[2] -= 1
+            if shared[2] == 0:
+                _rst_pins.remove(shared)
+                self._rst.deinit()
         self._cs.deinit()
 
     # The ID of the tag on the reader, as hex (e.g. "1A2B3C4D"), or None if

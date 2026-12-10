@@ -12,5 +12,5 @@ When adding a test here:
 - Name it after what it checks, like `test_buttons.py`.
 - At the top, list the pins it uses, and say what you should see or hear if
   the hardware works.
-- Print clear messages, like `Button A (GP16) pressed`, so a problem is easy
+- Print clear messages, like `Button A (GP2) pressed`, so a problem is easy
   to spot.

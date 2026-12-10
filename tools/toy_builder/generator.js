@@ -62,6 +62,15 @@
     return "";
   }
 
+  // The tag IDs typed on an RFID reader's tag row: "92F88AEE, 81DFA7A4"
+  const tagIds = (text) => String(text || "").split(",").map((id) => id.trim()).filter(Boolean);
+  // Names an RFID reader already uses for itself, so a named tag can't have them
+  const RFID_OWN_NAMES = new Set(["check_seconds", "misses_to_remove", "action_groups", "action_index", "advance", "allow_restart",
+    "clean_id", "current_action", "current_group", "get_current_action_data", "get_current_group_data", "group_index", "is_active",
+    "is_triggered", "last_check", "misses", "name", "new_tag", "play", "random_actions", "reader", "respond_to_trigger",
+    "set_current_action", "set_current_group", "set_random_action", "set_random_group", "set_start_callback", "set_stop_callback",
+    "start", "start_callback", "stop", "stop_callback", "tag_id", "tag_names", "tag_triggers", "toggle", "triggers", "update"]);
+
   // ---------- Code for single blocks (shared by generate() and codeHint()) ----------
 
   function trackRows(block) {
@@ -150,7 +159,7 @@
 
   // The group names in each of a trigger's lists: [{ input, suffix, keyword, names }]
   function triggerSlots(block) {
-    return catalog.triggers[block.type].slots.map(([input, suffix, keyword]) => ({
+    return ToyBuilder.slotsOf(block).map(([input, suffix, keyword]) => ({
       input, suffix, keyword,
       blocks: chain(block, input),
       names: chain(block, input).map((g) => (g.type === "use_group" ? listed(g, "GROUP") : g.getFieldValue("NAME"))),
@@ -169,15 +178,26 @@
       case "trigger_joystick":
         for (const d of ["up", "down", "left", "right"]) args.push(`${d}_pin=${C}_${d.toUpperCase()}_PIN`);
         break;
-      case "trigger_rfid":
+      case "trigger_rfid": {
         args.push(`spi=${listed(block, "DEVICE")}`, `rst_pin=${C}_RST_PIN`, `cs_pin=${C}_CS_PIN`);
+        // Named tags: tags={"dog": ["92F88AEE"]}, tag_action_groups={"dog": [bark]}
+        const tagSlots = slots.filter((s) => s.keyword === null);
+        if (tagSlots.length) {
+          const ids = (s) => tagIds(block.getFieldValue("TAGIDS" + s.input.slice(3)));
+          args.push({ kw: "tags", open: "{", close: "}", items: tagSlots.map((s) => `"${s.suffix}": [${ids(s).map((id) => `"${id}"`).join(", ")}]`) });
+          args.push({ kw: "tag_action_groups", open: "{", close: "}", items: tagSlots.map((s) => `"${s.suffix}": [${s.names.join(", ")}]`) });
+        }
         break;
+      }
       default:
         args.push(`pin=${C}_PIN`);
     }
     for (const s of slots) {
-      // A joystick direction with no groups is left out
+      if (s.keyword === null) continue;           // an RFID reader's named tags (above)
+      // A joystick direction with no groups is left out, and so are an RFID
+      // reader's groups for other tags if it has none
       if (block.type === "trigger_joystick" && s.names.length === 0) continue;
+      if (block.type === "trigger_rfid" && s.names.length === 0 && slots.length > 1) continue;
       args.push({ kw: s.keyword, items: s.names });
     }
     // Optional parameters: only written when they aren't the library's default
@@ -191,7 +211,9 @@
   // Render a call like  name = Class(arg, kw=[items])  over several lines
   // when it's long. Each arg is a string, or { kw, items } for a list.
   function renderCall(prefix, args) {
-    const flat = args.map((a) => (typeof a === "string" ? a : `${a.kw ? a.kw + "=" : ""}[${a.items.join(", ")}]`));
+    const opening = (a) => a.open || "[";
+    const closing = (a) => a.close || "]";
+    const flat = args.map((a) => (typeof a === "string" ? a : `${a.kw ? a.kw + "=" : ""}${opening(a)}${a.items.join(", ")}${closing(a)}`));
     const oneLine = `${prefix}${flat.join(", ")})`;
     if (oneLine.length <= 100) return [oneLine];
     const pad = " ".repeat(prefix.length);
@@ -202,10 +224,10 @@
       const text = flat[i];
       const start = current === prefix ? prefix : pad;
       if (typeof a !== "string" && (start + text).length > 100 && a.items.length > 1) {
-        const open = `${a.kw ? a.kw + "=" : ""}[`;
+        const open = `${a.kw ? a.kw + "=" : ""}${opening(a)}`;
         a.items.forEach((item, k) => {
           const last = k === a.items.length - 1;
-          lines.push((k === 0 ? start + open : pad + " ".repeat(open.length)) + item + (last ? "]" + end : ","));
+          lines.push((k === 0 ? start + open : pad + " ".repeat(open.length)) + item + (last ? closing(a) + end : ","));
         });
       } else {
         lines.push(start + text + end);
@@ -462,6 +484,23 @@
         const spi = devices.get(spiName);
         if (!spiName || spiName === NONE()) error(`${t.name} needs an SPI bus: add one with Add shared device, then pick it on the block.`);
         else if (!spi || spi.block.type !== "hw_spi") error(`${t.name} uses the SPI bus ${spiName}, but there's no SPI bus with that name.`);
+        // Named tags
+        const seenNames = new Set();
+        const seenIds = new Map();      // tag ID -> tag name
+        for (const s of t.slots.filter((x) => x.keyword === null)) {
+          const tag = `the tag ${s.suffix} on ${t.name}`;
+          if (seenNames.has(s.suffix)) error(`${t.name} has two tags named ${s.suffix}. Give each tag its own name.`);
+          seenNames.add(s.suffix);
+          if (RFID_OWN_NAMES.has(s.suffix) || PYTHON_WORDS.has(s.suffix)) error(`${cap(tag)} can't be called ${s.suffix}, because the reader uses that name itself. Give it another name.`);
+          const ids = tagIds(b.getFieldValue("TAGIDS" + s.input.slice(3)));
+          if (ids.length === 0) error(`${cap(tag)} has no tag IDs. Put the tag on the reader: the serial monitor shows its ID, like "${t.name} read tag 92F88AEE". Type it in tag_ids.`);
+          for (const id of ids) {
+            if (id.length !== 8) error(`${cap(tag)} has the tag ID ${id}, but tag IDs have 8 letters and numbers, like 92F88AEE.`);
+            if (seenIds.has(id)) error(`The tag ID ${id} is in two of ${t.name}'s tags: ${seenIds.get(id)} and ${s.suffix}. A tag ID can only be in one.`);
+            seenIds.set(id, s.suffix);
+          }
+          if (s.blocks.length === 0) error(`${cap(tag)} has no action groups. Click the (+) by its action_groups to add one.`);
+        }
       }
       if (b.type === "trigger_switch") {
         for (const s of t.slots) if (s.blocks.length === 0 && total > 0) warning(`${t.name} does nothing when switched ${s.suffix}.`);
@@ -471,6 +510,7 @@
 
     // ---- Pins ----
     const pinUsers = new Map();
+    const sharedRst = new Set();    // RFID readers can share one RST pin
     const usePin = (pin, who) => { if (!pinUsers.has(pin)) pinUsers.set(pin, []); pinUsers.get(pin).push(who); };
     for (const b of mp3s) b.getFieldValue("UART").split(",").forEach((p) => usePin(p, b.getFieldValue("NAME")));
     for (const b of spis) b.getFieldValue("PINS").split(",").forEach((p) => usePin(p, b.getFieldValue("NAME")));
@@ -478,11 +518,13 @@
       const fields = Object.keys(ToyBuilder.PIN_FIELDS[b.type] || {});
       for (const f of fields) {
         const part = fields.length > 1 ? ` (${f.replace("_PIN", "").toLowerCase()})` : "";
-        usePin(b.getFieldValue(f), `${b.getFieldValue("NAME")}${part}`);
+        const who = `${b.getFieldValue("NAME")}${part}`;
+        if (b.type === "trigger_rfid" && f === "RST_PIN") sharedRst.add(who);
+        usePin(b.getFieldValue(f), who);
       }
     }
     for (const [pin, users] of pinUsers) {
-      if (users.length > 1) error(`${pin === "LED" ? "The built-in LED" : `Pin ${pin}`} is used by ${users.join(" and ")}. Each pin can only be used once.`);
+      if (users.length > 1 && !users.every((who) => sharedRst.has(who))) error(`${pin === "LED" ? "The built-in LED" : `Pin ${pin}`} is used by ${users.join(" and ")}. Each pin can only be used once.`);
     }
 
     // ---- How it runs ----

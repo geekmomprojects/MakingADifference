@@ -53,10 +53,10 @@
       { type: "act_led", fields: { NAME: "light", PIN: "LED" } },
       // A group on its own, used by both buttons
       group("celebrate", 8, [use("sound", "song_2"), use("animation", "rainbow")]),
-      trigger("trigger_button", { NAME: "button_a", PIN: "GP16" }, {
+      trigger("trigger_button", { NAME: "button_a", PIN: "GP2" }, {
         GROUPS: [group("chase_song", 5, [use("sound", "song_1"), use("animation", "blue_chase")]), useGroup("celebrate")],
       }),
-      trigger("trigger_button", { NAME: "button_b", PIN: "GP17", ALLOW_RESTART: "False" }, {
+      trigger("trigger_button", { NAME: "button_b", PIN: "GP3", ALLOW_RESTART: "False" }, {
         GROUPS: [group("glow", 3, [use("led", "light"), use("animation", "rainbow")]), useGroup("celebrate")],
       }),
       { type: "toy_run" },
@@ -73,14 +73,14 @@
       { type: "act_animation", fields: { NAME: "red_chase", DEVICE: "lights", PATTERN: "Chase", ...rgb(255, 0, 0), SPEED: 0.1 } },
       { type: "act_animation", fields: { NAME: "blue_chase", DEVICE: "lights", PATTERN: "Chase", ...rgb(0, 0, 255), SPEED: 0.1 } },
       { type: "act_animation", fields: { NAME: "rainbow", DEVICE: "lights", PATTERN: "Rainbow", ...rgb(255, 0, 0), SPEED: 0.05 } },
-      trigger("trigger_button", { NAME: "button_a", PIN: "GP16", RANDOM: "True" }, {
+      trigger("trigger_button", { NAME: "button_a", PIN: "GP2", RANDOM: "True" }, {
         GROUPS: [group("ask_red", 4, [use("sound", "press_red")], "button_red"),
                  group("ask_blue", 4, [use("sound", "press_blue")], "button_blue")],
       }),
-      trigger("trigger_button", { NAME: "button_red", PIN: "GP17" }, {
+      trigger("trigger_button", { NAME: "button_red", PIN: "GP3" }, {
         GROUPS: [group("red_correct", 4, [use("sound", "you_pressed_red"), use("animation", "red_chase")])],
       }),
-      trigger("trigger_button", { NAME: "button_blue", PIN: "GP18" }, {
+      trigger("trigger_button", { NAME: "button_blue", PIN: "GP6" }, {
         GROUPS: [group("blue_correct", 4, [use("sound", "you_pressed_blue"), use("animation", "blue_chase")])],
       }),
       { type: "game_run", fields: { INSTRUCTIONS: "button_a" },
@@ -89,8 +89,8 @@
 
     "Two strips, a servo and a joystick": project([
       { type: "hw_mp3", fields: { NAME: "mp3_player", UART: "GP8,GP9" } },
-      { type: "hw_strip", fields: { NAME: "eyes", PIN: "GP28", COUNT: 12, BRIGHTNESS: 0.3 } },
-      { type: "hw_strip", fields: { NAME: "base", PIN: "GP22", COUNT: 30, BRIGHTNESS: 0.2 } },
+      { type: "hw_strip", fields: { NAME: "eyes", PIN: "GP27", COUNT: 12, BRIGHTNESS: 0.3 } },
+      { type: "hw_strip", fields: { NAME: "base", PIN: "GP10", COUNT: 30, BRIGHTNESS: 0.2 } },
       // The two halves of the base strip, so each can have its own animation
       { type: "hw_subset", fields: { NAME: "base_left", DEVICE: "base", START: 0, END: 15 } },
       { type: "hw_subset", fields: { NAME: "base_right", DEVICE: "base", START: 15, END: 30 } },
@@ -107,7 +107,7 @@
       { type: "act_servo", fields: { NAME: "nod", DEVICE: "arm", START: 80, END: 110, PERIOD: 1 } },
       sequence("tune", "mp3_player", [[1, 2], [2, 2], [3, 2]]),
       group("nod_only", 2, [use("servo", "nod")]),
-      trigger("trigger_joystick", { NAME: "joystick", UP_PIN: "GP21", DOWN_PIN: "GP20", LEFT_PIN: "GP26", RIGHT_PIN: "GP27" }, {
+      trigger("trigger_joystick", { NAME: "joystick", UP_PIN: "GP21", DOWN_PIN: "GP20", LEFT_PIN: "GP26", RIGHT_PIN: "GP28" }, {
         UP:   [group("wave_hello", 4, [use("servo", "wave"), use("animation", "red_comet")])],
         DOWN: [group("nod_rainbow", 4, [use("servo", "nod"), use("animation", "base_rainbow")])],
         LEFT: [group("sing", 7, [use("sound", "tune"), use("animation", "green_pulse")])],
@@ -123,24 +123,27 @@
     "Every kind of trigger": project([
       { type: "hw_mp3", fields: { NAME: "mp3_player", UART: "GP0,GP1" } },
       { type: "hw_mp3", fields: { NAME: "voice", UART: "GP8,GP9" } },
-      { type: "hw_spi", fields: { NAME: "spi", PINS: "GP10,GP11,GP12" } },
+      { type: "hw_spi", fields: { NAME: "spi", PINS: "GP18,GP19,GP16" } },
       { type: "act_sound", fields: { NAME: "beep", DEVICE: "mp3_player", TRACK: 7, DURATION: 1.5 } },
       { type: "act_sound", fields: { NAME: "boop", DEVICE: "mp3_player", TRACK: 8, DURATION: 0 } },
       { type: "act_sound", fields: { NAME: "hello", DEVICE: "voice", TRACK: 1, DURATION: 0 } },
       { type: "act_led", fields: { NAME: "light", PIN: "LED" } },
-      { type: "act_led", fields: { NAME: "red_led", PIN: "GP2" } },
-      trigger("trigger_button", { NAME: "button_a", PIN: "GP16" }, { GROUPS: [group("blink", 2, [use("led", "light")])] }),
-      trigger("trigger_ir", { NAME: "ir_sensor", PIN: "GP19" }, { GROUPS: [group("beep_red", 2, [use("sound", "beep"), use("led", "red_led")])] }),
-      trigger("trigger_toggle", { NAME: "toggle_c", PIN: "GP18", TOGGLE_BOTH: "False" }, { GROUPS: [group("boop_only", 3, [use("sound", "boop")])] }),
+      { type: "act_led", fields: { NAME: "red_led", PIN: "GP7" } },
+      trigger("trigger_button", { NAME: "button_a", PIN: "GP2" }, { GROUPS: [group("blink", 2, [use("led", "light")])] }),
+      trigger("trigger_ir", { NAME: "ir_sensor", PIN: "GP13" }, { GROUPS: [group("beep_red", 2, [use("sound", "beep"), use("led", "red_led")])] }),
+      trigger("trigger_toggle", { NAME: "toggle_c", PIN: "GP6", TOGGLE_BOTH: "False" }, { GROUPS: [group("boop_only", 3, [use("sound", "boop")])] }),
       trigger("trigger_ping", { NAME: "ping_sensor", TRIG: "GP4", ECHO: "GP5", CUTOFF: 10, RANDOM: "True" }, {
         GROUPS: [group("beep_only", 2, [use("sound", "beep")]), group("boop_hello", 2, [use("sound", "boop"), use("sound", "hello"), use("led", "light")])],
       }),
       trigger("trigger_switch", { NAME: "switch_d", PIN: "GP15" }, {
         ON: [group("red_on", 2, [use("led", "red_led")])], OFF: [useGroup("blink")],
       }),
-      trigger("trigger_rfid", { NAME: "rfid_reader", DEVICE: "spi", RST_PIN: "GP6", CS_PIN: "GP7", GAIN: "38" }, {
+      // A named tag, star, plays its own group; any other tag plays tag_hello
+      Object.assign(trigger("trigger_rfid", { NAME: "rfid_reader", DEVICE: "spi", RST_PIN: "GP14", CS_PIN: "GP10", GAIN: "38",
+        TAGNAME0: "star", TAGIDS0: "92F88AEE, 81DFA7A4" }, {
+        TAG0: [group("star_beep", 2, [use("sound", "beep"), use("led", "red_led")])],
         GROUPS: [group("tag_hello", 2, [use("sound", "hello")])],
-      }),
+      }), { extraState: { tags: [["star", "92F88AEE, 81DFA7A4"]] } }),
       { type: "toy_run" },
     ]),
   };

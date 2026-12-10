@@ -26,11 +26,11 @@ from trigger_object.button_trigger import ButtonTrigger
 from toy import InstructionGame
 
 ### --- Hardware settings. Change these to match how your toy is wired.
-# board.GP16 means the pin labelled GP16 on the Pico (not the 16th physical pin)
-BUTTON_A_PIN     = board.GP16  # Button A (gives the instructions)
-BUTTON_RED_PIN   = board.GP17  # Red button
-BUTTON_BLUE_PIN  = board.GP18  # Blue button
-BUTTON_GREEN_PIN = board.GP19  # Green button
+# board.GP2 means the pin labelled GP2 on the Pico (not the 2nd physical pin)
+BUTTON_A_PIN     = board.GP2   # Button A (gives the instructions)
+BUTTON_RED_PIN   = board.GP3   # Red button
+BUTTON_BLUE_PIN  = board.GP6   # Blue button
+BUTTON_GREEN_PIN = board.GP7   # Green button
 PIXELS_PIN       = board.GP27  # NeoPixel strip data in
 NUM_PIXELS       = 9           # Number of LEDs on the NeoPixel strip
 MP3_TX_PIN       = board.GP8   # Pico TX -> MP3 player RX

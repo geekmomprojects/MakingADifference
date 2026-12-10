@@ -30,11 +30,11 @@ from trigger_object.ir_trigger import IrTrigger
 from toy import Toy
 
 ### --- Hardware settings. Change these to match how your toy is wired.
-# board.GP16 means the pin labelled GP16 on the Pico (not the 16th physical pin)
-BUTTON_A_PIN   = board.GP16  # Button A
-BUTTON_B_PIN   = board.GP17  # Button B
-TOGGLE_C_PIN   = board.GP18  # Toggle switch C
-IR_PIN         = board.GP19  # IR sensor output
+# board.GP2 means the pin labelled GP2 on the Pico (not the 2nd physical pin)
+BUTTON_A_PIN   = board.GP2   # Button A
+BUTTON_B_PIN   = board.GP3   # Button B
+TOGGLE_C_PIN   = board.GP6   # Toggle switch C
+IR_PIN         = board.GP13  # IR sensor output
 PING1_TRIG_PIN = board.GP4   # Ping sensor Trig
 PING1_ECHO_PIN = board.GP5   # Ping sensor Echo
 SERVO1_PIN     = board.GP12  # Servo signal (see the note about PWM pins where the servo is created)

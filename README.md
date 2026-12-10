@@ -53,7 +53,7 @@ song    = ActionSound(player, 1)
 rainbow = ActionAnimation(Rainbow(pixels, speed=0.1))
 
 # Create a trigger with one action group: play both actions for 5 seconds
-button = ButtonTrigger("Button", board.GP16, [ActionGroup(5, song, rainbow)])
+button = ButtonTrigger("Button", board.GP2, [ActionGroup(5, song, rainbow)])
 
 # Run the toy
 toy = Toy([button])
@@ -112,7 +112,7 @@ by all triggers:
 | Toggle switch, different actions each way | `ToggleSwitch(name, pin, on_action_groups=..., off_action_groups=...)` | the switch is flipped on (connects the pin to GND) or off (disconnects it from GND). Each direction has its own action groups. |
 | IR sensor | `IrTrigger(name, pin, action_groups)` | the sensor's output goes low |
 | Ping (distance) sensor | `PingTrigger(name, trigger_pin, echo_pin, cutoff_distance, action_groups)` | something comes closer than `cutoff_distance` (cm) |
-| RFID reader (RC522) | `RfidTrigger(name, spi, rst_pin, cs_pin, action_groups, gain=33)` | a tag (card, key fob or sticker) is put on the reader, or a different tag replaces it. Leaving a tag there doesn't trigger it again. |
+| RFID reader (RC522) | `RfidTrigger(name, spi, rst_pin, cs_pin, action_groups, tags=..., tag_action_groups=..., gain=33)` | a tag (card, key fob or sticker) is put on the reader, or a different tag replaces it. Leaving a tag there doesn't trigger it again; taking it off and putting it back does. Named kinds of tag can each have their own action groups. |
 | 4-way joystick | `Joystick(name, up_pin, down_pin, left_pin, right_pin, up_action_groups=..., down_action_groups=..., left_action_groups=..., right_action_groups=...)` | it is pushed in a direction. Each direction has its own action groups. |
 
 The joystick is four triggers in one: `joystick.up`, `joystick.down`,
@@ -130,6 +130,20 @@ reader is, in dB: 18, 23, 33, 38, 43 or 48. Raise it if tags aren't read
 through the toy's case; lower it if a tag very close to the reader is missed.
 The serial monitor shows each
 tag's ID when it's read (`tag_id` holds the ID of the tag on the reader).
+
+To play different action groups for different tags, name each kind of tag
+and list its tag IDs in `tags`, then give each name its groups in
+`tag_action_groups`. `action_groups` then plays for any other tag (and can
+be left out). Like the joystick, each named tag is its own trigger,
+`reader.dog`, and the reader itself is the trigger for other tags:
+
+```python
+reader = RfidTrigger("reader", spi=spi, rst_pin=RST_PIN, cs_pin=CS_PIN,
+                     tags={"dog": ["92F88AEE"], "cat": ["81DFA7A4", "1A2B3C4D"]},
+                     tag_action_groups={"dog": [bark], "cat": [meow, purr]},
+                     action_groups=[who_is_that])     # any other tag
+```
+
 The reader driver is `lib/rc522.py`; it doesn't need any Adafruit bundle
 libraries. See `examples/peripherals/rfid_example.py`.
 
@@ -193,15 +207,17 @@ change the pins there.
 
 | Peripheral | Pico pin(s) | Notes |
 |---|---|---|
-| Button A | GP16 | Button between the pin and GND. No resistor needed (the Pico's internal pull-up is used). |
-| Button B | GP17 | as above |
-| Button / toggle switch C | GP18 | as above |
-| IR sensor / 4th button | GP19 | |
-| Joystick (4 switches) | GP21 = up, GP20 = down, GP26 = left, GP27 = right | Each switch between its pin and GND (common wire to GND). Only used in `examples/peripherals/joystick_example.py`. |
+| Button A | GP2 | Button between the pin and GND. No resistor needed (the Pico's internal pull-up is used). |
+| Button B | GP3 | as above |
+| Button / toggle switch C | GP6 | as above |
+| 4th button | GP7 | as above |
+| IR sensor | GP13 | |
+| Joystick (4 switches) | GP21 = up, GP20 = down, GP26 = left, GP28 = right | Each switch between its pin and GND (common wire to GND). Only used in `examples/peripherals/joystick_example.py`. |
 | Ping sensor (HC-SR04) | GP4 = trig, GP5 = echo | The Pico's pins are 3.3V. Use a 3.3V-compatible sensor (e.g. HC-SR04P), or a voltage divider on the echo pin. |
 | Servo | GP12 | Power the servo from 5V (VBUS), not 3.3V |
 | NeoPixel (WS2812) strip | GP27 (GP20 in `options_correct_incorrect_example.py`) | |
 | MP3 player (DY-SV5W) | GP8 → player RX, GP9 ← player TX | The code has been tested with the DY-SV17F and DY-SV5W mp3 players. Set the player's DIP switches to 1 = low, 2 = low, 3 = high |
+| RFID reader (RC522) | GP18 = SCK, GP19 = MOSI, GP16 = MISO (shared by all readers); each reader's SDA (CS) and RST pins are set in `examples/peripherals/rfid_example.py` | Power the readers from 3.3V, not 5V |
 
 The MP3 player's track numbers follow the order the files were saved to its SD
 card. Naming the files `00001.mp3`, `00002.mp3`, … and copying them to the card
@@ -216,8 +232,10 @@ in that order keeps the numbers matched.
 | `examples/peripherals/` | Short examples that each use one peripheral on its own |
 | `tests/hardware/` | Scripts that check a toy's wiring and peripherals |
 | `tests/desktop/` | Runs a toy's code on your computer with fake hardware, to catch mistakes without a Pico |
+| `hardware/pico_breakout/` | The KiCad design for the Pico breakout board, and which pin each connector uses. See its README. |
 | `tools/` | Scripts you run on your computer, not on the Pico |
 | `tools/toy_builder/` | The Toy Code Builder: a web page for making `code.py` from blocks. See its README. |
+| `tools/mp3_tracks/` | A window for putting sound tracks on a DY MP3 player's card, named and in the right order. See its README. |
 
 ## Making your own kinds of actions and triggers
 

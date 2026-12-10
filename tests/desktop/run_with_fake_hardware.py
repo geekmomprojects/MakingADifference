@@ -80,7 +80,7 @@ class RC522:
     def deinit(self): pass
     def read_tag_id(self):
         if rng.random() < 0.02:
-            self.tag = rng.choice([None, "1A2B3C4D", "DEADBEEF"])
+            self.tag = rng.choice([None, "1A2B3C4D", "DEADBEEF", "92F88AEE", "81DFA7A4"])
         return self.tag
 module("rc522", RC522=RC522)
 module("adafruit_motor")

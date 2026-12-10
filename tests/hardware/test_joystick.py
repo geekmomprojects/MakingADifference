@@ -20,7 +20,7 @@ PINS = {
     "up":    board.GP21,
     "down":  board.GP20,
     "left":  board.GP26,
-    "right": board.GP27,
+    "right": board.GP28,
 }
 
 # Set up each pin as an input with the Pico's internal pull-up resistor:

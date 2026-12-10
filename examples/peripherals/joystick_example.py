@@ -22,7 +22,7 @@ from toy import Toy
 JOYSTICK_UP_PIN    = board.GP21   # Joystick up switch
 JOYSTICK_DOWN_PIN  = board.GP20   # Joystick down switch
 JOYSTICK_LEFT_PIN  = board.GP26   # Joystick left switch
-JOYSTICK_RIGHT_PIN = board.GP27   # Joystick right switch
+JOYSTICK_RIGHT_PIN = board.GP28   # Joystick right switch
 LED_PIN            = board.LED    # The Pico's built-in LED
 
 
