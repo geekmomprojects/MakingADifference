@@ -50,6 +50,8 @@ selects it.
    the CIRCUITPY drive to run it (or under another name to keep it), along
    with the files listed under **Files for the Pico**. Chrome and Edge let
    you choose the folder; other browsers ask for the name and download it.
+   A toy that still has problems can be saved too, to finish later: it asks
+   first, and the file starts with a note that it isn't finished.
 
 Parameters that are rarely changed, like `random_actions` and
 `allow_restart`, are hidden until you click the block's **(+)**. One that's

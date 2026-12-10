@@ -146,7 +146,7 @@
     if (latest.problems.length === 0) {
       const li = document.createElement("li");
       li.className = "none";
-      li.textContent = "No problems found. The toy is ready to save.";
+      li.textContent = "No problems found. The toy is ready to save and run.";
       list.appendChild(li);
     }
     const sorted = latest.problems.slice().sort((a, b) => (a.level === b.level ? 0 : a.level === "error" ? -1 : 1));
@@ -163,7 +163,8 @@
     }
 
     const hasErrors = latest.problems.some((p) => p.level === "error");
-    $("download-code").disabled = hasErrors;
+    // A toy with problems can still be saved, to finish later; copying is
+    // for running it, so it waits until the problems are fixed.
     $("copy-code").disabled = hasErrors;
     $("download-note").hidden = !hasErrors;
 
@@ -523,7 +524,14 @@
   // download the file.
   $("download-code").addEventListener("click", async () => {
     if (!latest) return;
-    const code = latest.code;
+    let code = latest.code;
+    const errors = latest.problems.filter((p) => p.level === "error").length;
+    if (errors) {
+      const what = errors === 1 ? "1 problem" : `${errors} problems`;
+      if (!confirm(`This toy still has ${what} marked “Fix”, so it may not work on the Pico yet. Save it anyway, to finish later?`)) return;
+      code = "# NOT FINISHED: this toy still has problems to fix, so it may not work yet.\n" +
+        "# Open this file in the Toy Code Builder to see the problems and finish it.\n" + code;
+    }
     if (window.showSaveFilePicker) {
       try {
         const handle = await window.showSaveFilePicker({ suggestedName: fileName,
