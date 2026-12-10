@@ -1,10 +1,11 @@
 // Runs the Toy Code Builder page: sets up the block workspace, updates the
 // generated code and the problem list as blocks change, and handles the
-// buttons (new, open, examples, copy, download), the Add menus and Run mode.
+// buttons (new, open, examples, copy, save), the Add menus and Run mode.
 
 (function () {
   const $ = (id) => document.getElementById(id);
   const AUTOSAVE_KEY = "toyBuilder.project";
+  const FILE_NAME_KEY = "toyBuilder.fileName";
 
   function showMessage(text, kind) {
     const el = $("message");
@@ -137,14 +138,15 @@
     const cut = lines.findIndex((l) => l.startsWith("# ------------"));
     const shown = (cut >= 0 ? lines.slice(0, cut) : lines);
     shown.push("# (plus one line the builder uses to reopen this toy)");
-    $("code").innerHTML = shown.map(highlight).join("\n");
+    $("code").innerHTML = shown.map((l, i) => `<span class="ln" data-line="${i}">${highlight(l) || " "}</span>`).join("");
+    showSelectedLines(false);
 
     const list = $("problems");
     list.innerHTML = "";
     if (latest.problems.length === 0) {
       const li = document.createElement("li");
       li.className = "none";
-      li.textContent = "No problems found. The toy is ready to download.";
+      li.textContent = "No problems found. The toy is ready to save.";
       list.appendChild(li);
     }
     const sorted = latest.problems.slice().sort((a, b) => (a.level === b.level ? 0 : a.level === "error" ? -1 : 1));
@@ -169,6 +171,35 @@
 
     try { localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(ToyBuilder.saveProject(ws))); } catch (e) { /* storage not available */ }
   }
+
+  // Highlight the lines of code made by the selected block. A "use" oval
+  // shows its action's lines (or its group's, for a "use group" oval).
+  function showSelectedLines(scroll) {
+    if (!latest) return;
+    let b = Blockly.common.getSelected();
+    if (b && (ToyBuilder.USE_TYPES.includes(b.type) || b.type === "use_group")) {
+      const isGroup = b.type === "use_group";
+      const name = b.getFieldValue(isGroup ? "GROUP" : "ACTION");
+      b = ws.getAllBlocks(false).find((x) => (isGroup ? x.type === "group" : ToyBuilder.ACTION_TYPES.includes(x.type)) &&
+        x.getFieldValue("NAME") === name) || null;
+    }
+    const id = b ? b.id : null;
+    const pre = $("code");
+    let first = null;
+    for (const span of pre.children) {
+      const on = id !== null && latest.lineBlocks[Number(span.dataset.line)] === id;
+      span.classList.toggle("hl", on);
+      if (on && !first) first = span;
+    }
+    if (scroll && first) {
+      // Scroll the code (not the page) so the first highlighted line shows
+      const top = first.offsetTop, margin = first.offsetHeight * 2;
+      if (top < pre.scrollTop || top + first.offsetHeight > pre.scrollTop + pre.clientHeight) pre.scrollTop = Math.max(0, top - margin);
+    }
+  }
+  ws.addChangeListener((e) => {
+    if (e.type === Blockly.Events.SELECTED) showSelectedLines(true);
+  });
 
   let pending = null;
   ws.addChangeListener((e) => {
@@ -204,6 +235,12 @@
     const columns = [[], [], [], []];
     for (const b of tops) columns[columnOf(b)].push(b);
     for (const c of [0, 2]) columns[c] = columns[c].map((b, i) => [b, i]).sort((p, q) => rankInColumn(p[0]) - rankInColumn(q[0]) || p[1] - q[1]).map((p) => p[0]);
+    // Actions: by kind, in the Add action menu's order, then by name
+    if (byPosition) {
+      const kinds = ToyBuilder.addMenus.find((m) => m.id === "action").items.map((item) => item.type);
+      const name = (b) => b.getFieldValue("NAME") || "";
+      columns[1].sort((p, q) => kinds.indexOf(p.type) - kinds.indexOf(q.type) || name(p).localeCompare(name(q)));
+    }
     Blockly.Events.setGroup(true);        // one step to undo
     try {
       let x = 20;
@@ -406,6 +443,15 @@
     if (freed) showMessage(`The game's wrong_answer_group, ${freed.getFieldValue("NAME")}, is now on its own. Delete it if you don't need it.`);
   });
 
+  // The file the toy is saved as: the name of the file it was opened from, or
+  // code.py for a new toy or an example
+  let fileName = "code.py";
+  function setFileName(name) {
+    fileName = name || "code.py";
+    $("code-title").textContent = fileName;
+    try { localStorage.setItem(FILE_NAME_KEY, fileName); } catch (e) { /* storage not available */ }
+  }
+
   function load(project, isExample) {
     ToyBuilder.loadProject(ws, project);
     $("board-select").value = ToyBuilder.board;
@@ -441,14 +487,16 @@
     if (!select.value) return;
     if (ws.getAllBlocks(false).length === 0 || confirm(`Replace your blocks with the example "${select.value}"?`)) {
       load(ToyBuilder.samples[select.value], true);
+      setFileName("code.py");
       showMessage(`Opened the example "${select.value}".`, "ok");
     }
     select.value = "";
   });
 
   $("new-toy").addEventListener("click", () => {
-    if (ws.getAllBlocks(false).length && !confirm("Start a new toy? Your blocks will be removed. (Download code.py first if you want to keep them.)")) return;
+    if (ws.getAllBlocks(false).length && !confirm("Start a new toy? Your blocks will be removed. (Save first if you want to keep them.)")) return;
     ws.clear();
+    setFileName("code.py");
     ensureRunBlock();
     syncRunMode();
     update();
@@ -463,24 +511,48 @@
     if (!file) return;
     try {
       load(ToyBuilder.projectFromFileText(await file.text()));
+      setFileName(file.name);
       showMessage(`Opened ${file.name}.`, "ok");
     } catch (err) {
       showMessage(`Couldn't open ${file.name}: ${err.message}`, "error");
     }
   });
 
-  $("download-code").addEventListener("click", () => {
+  // Save: in browsers with a Save dialog (Chrome, Edge), choose the name and
+  // folder there, even the CIRCUITPY drive. Others ask for the name and
+  // download the file.
+  $("download-code").addEventListener("click", async () => {
     if (!latest) return;
-    const blob = new Blob([latest.code], { type: "text/x-python" });
+    const code = latest.code;
+    if (window.showSaveFilePicker) {
+      try {
+        const handle = await window.showSaveFilePicker({ suggestedName: fileName,
+          types: [{ description: "Python file", accept: { "text/x-python": [".py"] } }] });
+        const writable = await handle.createWritable();
+        await writable.write(code);
+        await writable.close();
+        setFileName(handle.name);
+        showMessage(`Saved ${handle.name}.`, "ok");
+      } catch (err) {
+        if (err.name !== "AbortError") showMessage(`Couldn't save the file: ${err.message}`, "error");
+      }
+      return;
+    }
+    let name = prompt("Save as:", fileName);
+    if (name === null) return;
+    name = name.trim() || "code.py";
+    if (!/\.py$/i.test(name)) name += ".py";
+    const blob = new Blob([code], { type: "text/x-python" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "code.py";
+    a.download = name;
     document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showMessage("Downloaded code.py. Copy it to the CIRCUITPY drive.", "ok");
+    setFileName(name);
+    showMessage(`Downloaded ${name}. Copy it to the CIRCUITPY drive.`, "ok");
   });
 
   $("copy-code").addEventListener("click", async () => {
@@ -495,17 +567,19 @@
       const sel = window.getSelection();
       sel.removeAllRanges();
       sel.addRange(range);
-      showMessage("Your browser didn't allow copying. Use Download code.py instead.", "error");
+      showMessage("Your browser didn't allow copying. Use Save instead.", "error");
     }
   });
 
   // ---------- Start: last session's blocks, or the first example ----------
-  let saved = null;
+  let saved = null, savedName = null;
   try { saved = JSON.parse(localStorage.getItem(AUTOSAVE_KEY) || "null"); } catch (e) { saved = null; }
+  try { savedName = localStorage.getItem(FILE_NAME_KEY); } catch (e) { savedName = null; }
   try {
-    if (saved) load(saved);
-    else load(ToyBuilder.samples[Object.keys(ToyBuilder.samples)[0]], true);
+    if (saved) { load(saved); setFileName(savedName); }
+    else { load(ToyBuilder.samples[Object.keys(ToyBuilder.samples)[0]], true); setFileName("code.py"); }
   } catch (err) {
     load(ToyBuilder.samples[Object.keys(ToyBuilder.samples)[0]], true);
+    setFileName("code.py");
   }
 })();

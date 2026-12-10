@@ -121,6 +121,9 @@ body.resizing { cursor: col-resize; user-select: none; }
   background: var(--code-bg); color: var(--code-fg);
   font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.55; white-space: pre;
 }
+.code { position: relative; }
+.code .ln { display: block; width: max-content; min-width: 100%; }
+.code .ln.hl { background: rgba(240, 184, 119, 0.22); box-shadow: inset 3px 0 0 var(--code-str); }
 .code .c { color: var(--code-dim); }
 .code .s { color: var(--code-str); }
 

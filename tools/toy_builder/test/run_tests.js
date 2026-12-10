@@ -381,6 +381,17 @@ const named = (ws, type, name) => ws.getBlocksByType(type, false).find((b) => b.
     assert.deepStrictEqual(errors(result), []);
     assert.match(result.code, /ask_dog\.set_data\("target", reader\.puppy\)/);
   });
+  await test("each line of code knows the block that made it", async () => {
+    const { ws, result } = generateFrom([led("light", "LED"), led("red", "GP9"),
+      button("button_a", "GP2", [group([use("led", "red")], null, 2, "flash")])]);
+    const lines = result.code.replace(/\n$/, "").split("\n");
+    assert.strictEqual(result.lineBlocks.length, lines.length);
+    const linesOf = (block) => lines.filter((l, i) => result.lineBlocks[i] === block.id).map((l) => l.split(" =")[0].trim());
+    assert.deepStrictEqual(linesOf(named(ws, "trigger_button", "button_a")), ["BUTTON_A_PIN", "button_a"]);   // its pin, and the trigger
+    assert.deepStrictEqual(linesOf(named(ws, "act_led", "red")), ["RED_PIN", "red"]);
+    assert.deepStrictEqual(linesOf(named(ws, "group", "flash")), ["flash"]);
+    assert.deepStrictEqual(linesOf(ws.getBlocksByType("toy_run", false)[0]), ["toy", "toy.run()"]);
+  });
   await test("two motions on the same servo in one group", async () => {
     expectProblem([servo("arm", "GP12"), motion("wave", "arm"), motion("nod", "arm"),
       button("button_a", "GP16", [group([use("servo", "wave"), use("servo", "nod")])])],

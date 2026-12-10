@@ -46,8 +46,10 @@ selects it.
    and Run mode swaps it. For a game, choose the `instruction_trigger`. Each
    of that trigger's groups then shows a `target` row: choose which trigger
    it asks for.
-5. When **Problems** is empty, click **Download code.py** and copy it to the
-   CIRCUITPY drive, along with the files listed under **Files for the Pico**.
+5. When **Problems** is empty, click **Save…**. Save the toy as `code.py` on
+   the CIRCUITPY drive to run it (or under another name to keep it), along
+   with the files listed under **Files for the Pico**. Chrome and Edge let
+   you choose the folder; other browsers ask for the name and download it.
 
 Parameters that are rarely changed, like `random_actions` and
 `allow_restart`, are hidden until you click the block's **(+)**. One that's
@@ -59,10 +61,15 @@ Hovering over a block shows the code it becomes. Right-click a block and
 choose **More info** for an explanation of it and its parameters.
 
 **Tidy up** puts the blocks in columns: shared devices with the triggers
-under them, actions, shared groups, then the run block. Blocks keep their
-top-to-bottom order within a column. Undo puts them back where they were.
+under them, actions, shared groups, then the run block. Actions are sorted
+by kind (in the **Add action** menu's order), then by name; other blocks keep
+their top-to-bottom order. Undo puts them back where they were.
 
-To change a toy later, click **Open code.py…** and pick its `code.py`. The
+Selecting a block highlights the lines of code it makes. Selecting a "use"
+oval in a group highlights its action's lines.
+
+To change a toy later, click **Open…** and pick its file. **Save…** then
+suggests the same name (a new toy or an example suggests `code.py`). The
 builder reads the line at the end of the file to get the blocks back.
 Changes made to the Python by hand don't come back into the blocks.
 

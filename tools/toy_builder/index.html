@@ -14,7 +14,7 @@
     </div>
     <div class="actions">
       <button type="button" id="new-toy">New toy</button>
-      <button type="button" id="open-file">Open code.py…</button>
+      <button type="button" id="open-file">Open…</button>
       <input type="file" id="file-input" accept=".py,.json,text/x-python,application/json" hidden>
       <label class="example-picker">
         <span>Board:</span>
@@ -27,7 +27,7 @@
         </select>
       </label>
       <button type="button" id="copy-code">Copy code</button>
-      <button type="button" id="download-code" class="primary">Download code.py</button>
+      <button type="button" id="download-code" class="primary">Save…</button>
     </div>
   </header>
 
@@ -56,11 +56,11 @@
       <section class="panel">
         <h2>Problems</h2>
         <ul id="problems" class="problems"></ul>
-        <p id="download-note" class="note" hidden>Fix the problems marked “Fix” to download code.py.</p>
+        <p id="download-note" class="note" hidden>Fix the problems marked “Fix” to save the code.</p>
       </section>
 
       <section class="panel code-panel">
-        <h2>code.py</h2>
+        <h2 id="code-title">code.py</h2>
         <pre id="code" class="code" tabindex="0" aria-label="The generated code"></pre>
       </section>
 
@@ -79,10 +79,10 @@
           <li><strong>Add trigger:</strong> add the toy's buttons, switches, sensors, RFID readers or joystick, and pick their pins. Click <strong>(+)</strong> by <code>action_groups</code> to add an action group to a trigger. Each activation plays the trigger's next group.</li>
           <li><strong>Add action:</strong> make a block for each sound, animation, servo motion or LED, and give it a name. To use an action, drag the oval handle next to its name into an oval slot of an <code>ActionGroup</code> block. A new empty slot appears each time one is filled. A shared action group sits on its own, so several triggers can use it: drag its handle into each trigger.</li>
           <li><strong>Run mode:</strong> Toy, or Instruction game. For a game, choose the <code>instruction_trigger</code>, and choose the <code>target</code> each instruction asks for.</li>
-          <li>Check that <strong>Problems</strong> is empty, then download <code>code.py</code>.</li>
+          <li>Check that <strong>Problems</strong> is empty, then click <strong>Save…</strong>. Save it as <code>code.py</code> on the CIRCUITPY drive to run it, or under another name to keep it.</li>
         </ol>
         <p>Names must work as Python variable names: spaces become <code>_</code> as you type. Click <strong>(+)</strong> on a block to see its less-used parameters. Click <strong>Tidy up</strong> to put the blocks in columns, one for each step. Hover over a block to see its code. Right-click a block and choose <strong>More info</strong> to find out what it does.</p>
-        <p>To change a toy later, open its <code>code.py</code> here with <strong>Open code.py…</strong>.</p>
+        <p>To change a toy later, open its file here with <strong>Open…</strong>. Save then suggests the same name.</p>
       </details>
     </aside>
   </main>

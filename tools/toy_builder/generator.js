@@ -598,8 +598,13 @@
     if (toyRuns.length + gameRuns.length === 0) error("Choose a run mode above the blocks: Toy, or Instruction game.");
 
     // ---- Write the code ----
+    // Each line remembers the block that made it (lineBlocks[i] is a block id,
+    // or null), so the page can highlight a selected block's lines.
     const out = [];
-    const line = (s = "") => out.push(s);
+    const lineBlocks = [];
+    const line = (s = "", block = null) => {
+      for (const l of s.split("\n")) { out.push(l); lineBlocks.push(block ? block.id : null); }
+    };
     const usedActionTypes = new Set([...actions.values()].map((a) => a.block.type));
     const usedTriggerTypes = new Set(triggers.map((t) => t.block.type));
 
@@ -637,9 +642,10 @@
 
     // Hardware settings: every pin in one place
     const settings = [];
-    for (const t of triggers) settings.push(...pinSettings(t.block));
-    for (const a of actions.values()) if (a.block.type === "act_led") settings.push(...pinSettings(a.block));
-    for (const d of devices.values()) settings.push(...pinSettings(d.block));
+    const settingsOf = (block) => pinSettings(block).map((s) => [...s, block]);
+    for (const t of triggers) settings.push(...settingsOf(t.block));
+    for (const a of actions.values()) if (a.block.type === "act_led") settings.push(...settingsOf(a.block));
+    for (const d of devices.values()) settings.push(...settingsOf(d.block));
     const constants = new Map();
     for (const [n] of settings) constants.set(n, (constants.get(n) || 0) + 1);
     for (const [n, count] of constants) if (count > 1) error(`Two blocks' names both make the pin setting ${n}. Rename one of them.`);
@@ -647,32 +653,32 @@
       line("### --- Hardware settings. Change these to match how your toy is wired.");
       const w1 = Math.max(...settings.map((s) => s[0].length));
       const w2 = Math.max(...settings.map((s) => s[1].length));
-      for (const [n, v, c] of settings) line(`${n.padEnd(w1)} = ${v.padEnd(w2)}  # ${c}`);
+      for (const [n, v, c, block] of settings) line(`${n.padEnd(w1)} = ${v.padEnd(w2)}  # ${c}`, block);
       line();
     }
 
     if (devices.size) {
       line("### --- Shared hardware");
-      for (const d of devices.values()) line(deviceCode(d.block));
+      for (const d of devices.values()) line(deviceCode(d.block), d.block);
       line();
     }
 
     if (actions.size) {
       line("### --- Actions");
-      for (const a of actions.values()) line(`${a.name} = ${actionCode(a.block)}`);
+      for (const a of actions.values()) line(`${a.name} = ${actionCode(a.block)}`, a.block);
       line();
     }
 
     if (groups.size) {
       line("### --- Action groups. ActionGroup(duration, actions...) plays the actions together.");
-      for (const g of groups.values()) line(g.code);
+      for (const g of groups.values()) line(g.code, g.block);
       line();
     }
 
     line("### --- Triggers. Each activation plays the trigger's next action group.");
     for (const t of triggers) {
       const args = triggerArgs(t.block, t.slots.map((s) => Object.assign({}, s, { names: s.groups.map((g) => g.name) })));
-      renderCall(`${t.name} = ${t.info.cls}(`, args).forEach((l) => line(l));
+      renderCall(`${t.name} = ${t.info.cls}(`, args).forEach((l) => line(l, t.block));
     }
     line();
 
@@ -680,18 +686,18 @@
     if (game && game.instr) {
       line("### --- The target each instruction asks for");
       for (const [g, target] of game.targets) {
-        line(`${g.name}.set_data("target", ${target.trigger.name}${target.slot.suffix ? "." + target.slot.suffix : ""})`);
+        line(`${g.name}.set_data("target", ${target.trigger.name}${target.slot.suffix ? "." + target.slot.suffix : ""})`, g.block);
       }
       line();
       line("### --- Run the game");
       const args = [`instruction_trigger=${game.instr.name}`, allTriggers];
       if (game.wrong) args.push(`wrong_answer_group=${game.wrong.name}`);
-      renderCall("game = InstructionGame(", args).forEach((l) => line(l));
-      line("game.run()");
+      renderCall("game = InstructionGame(", args).forEach((l) => line(l, gameRuns[0]));
+      line("game.run()", gameRuns[0]);
     } else if (toyRuns.length) {
       line("### --- Run the toy");
-      renderCall("toy = Toy(", [allTriggers]).forEach((l) => line(l));
-      line("toy.run()");
+      renderCall("toy = Toy(", [allTriggers]).forEach((l) => line(l, toyRuns[0]));
+      line("toy.run()", toyRuns[0]);
     }
     line();
     line("# ----------------------------------------------------------------------------");
@@ -706,6 +712,6 @@
     if (usedTriggerTypes.has("trigger_ping")) files.push(...catalog.picoFiles.trigger_ping);
     if (usedTriggerTypes.has("trigger_rfid")) files.push(...catalog.picoFiles.trigger_rfid);
 
-    return { code: out.join("\n") + "\n", problems, files };
+    return { code: out.join("\n") + "\n", problems, files, lineBlocks };
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);
