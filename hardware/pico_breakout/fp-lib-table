@@ -1,0 +1,7 @@
+(fp_lib_table
+	(version 7)
+	(lib (name "MCU_RaspberryPi_and_Boards") (type "KiCad") (uri "${KIPRJMOD}/libraries/MCU_RaspberryPi_and_Boards.pretty") (options "") (descr "Raspberry Pi Pico footprint (copied from KiCad-RP-Pico)"))
+	(lib (name "JST_XH_2_54mm") (type "KiCad") (uri "${KIPRJMOD}/libraries/JST_XH_2_54mm.pretty") (options "") (descr ""))
+	(lib (name "JLCIMPORT") (type "KiCad") (uri "${KIPRJMOD}/JLCImport.pretty") (options "") (descr ""))
+  (lib (name "JLCImport")(type "KiCad")(uri "${KIPRJMOD}/JLCImport.pretty")(options "")(descr ""))
+)

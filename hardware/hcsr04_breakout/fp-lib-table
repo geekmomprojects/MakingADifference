@@ -1,0 +1,5 @@
+(fp_lib_table
+	(version 7)
+	(lib (name "JLCImport") (type "KiCad") (uri "${KIPRJMOD}/JLCImport.pretty") (options "") (descr ""))
+	(lib (name "JST_XH_2_54") (type "KiCad") (uri "${KIPRJMOD}/../pico_breakout/libraries/JST_XH_2_54mm.pretty") (options "") (descr ""))
+)

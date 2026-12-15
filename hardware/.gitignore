@@ -1,0 +1,43 @@
+# KiCad's own files: backups, locks, caches and per-person settings
+*-backups/
+.history/
+~*.lck
+*.lck
+fp-info-cache
+*.kicad_prl
+_autosave-*
+# Made from the design when ordering boards
+production/
+jlcpcb/
+*.bak
+
+# 3D models for parts no board uses (imported while choosing parts).
+# Remove a line here if a board starts using that part.
+hcsr04_breakout/JLCImport.3dshapes/XY-XH2_54-4PWZ.*
+mfrc522_add_on/JLCImport.3dshapes/AP2112K-3_3TRG1.*
+mfrc522_add_on/JLCImport.3dshapes/CC0603KRX7R9BB104.*
+mfrc522_add_on/JLCImport.3dshapes/CL10A105KB8NNNC.*
+mfrc522_add_on/JLCImport.3dshapes/CL21A106KAYNNNE.*
+pico_breakout/JLCImport.3dshapes/0603WAF1003T5E.*
+pico_breakout/JLCImport.3dshapes/1206W4F1003T5E.*
+pico_breakout/JLCImport.3dshapes/220S-1_20P_H_8_5MM_Ytype_Gold-plated.*
+pico_breakout/JLCImport.3dshapes/2541FV-20P-B.*
+pico_breakout/JLCImport.3dshapes/AO3401A.*
+pico_breakout/JLCImport.3dshapes/B25410120-20PB0513-H25A60.*
+pico_breakout/JLCImport.3dshapes/B2B-XH-A_LF_SN.*
+pico_breakout/JLCImport.3dshapes/B2B-XH-A-2PZZ.*
+pico_breakout/JLCImport.3dshapes/B3B-XH-A_LF_SN.*
+pico_breakout/JLCImport.3dshapes/B4B-XH-A_LF_SN.*
+pico_breakout/JLCImport.3dshapes/B5B-XH-A_LF_SN.*
+pico_breakout/JLCImport.3dshapes/DC005_C431533.*
+pico_breakout/JLCImport.3dshapes/Header-Male-2_54_1x3.*
+pico_breakout/JLCImport.3dshapes/WAFER-XH254Z-2AM.*
+pico_breakout/JLCImport.3dshapes/WAFER-XH254Z-3AM.*
+pico_breakout/JLCImport.3dshapes/WAFER-XH254Z-4AM.*
+pico_breakout/JLCImport.3dshapes/WAFER-XH254Z-6AM.*
+pico_breakout/JLCImport.3dshapes/XY-B6B-XH-A.*
+pico_breakout/JLCImport.3dshapes/ZX-XH2_54-2PZZ.*
+pico_breakout/JLCImport.3dshapes/ZX-XH2_54-3PZZ.*
+pico_breakout/JLCImport.3dshapes/ZX-XH2_54-4PZZ.*
+pico_breakout/JLCImport.3dshapes/ZX-XH2_54-5PZZ.*
+pico_breakout/JLCImport.3dshapes/ZX-XH2_54-6PZZ.*
