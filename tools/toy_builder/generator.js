@@ -611,9 +611,9 @@
     const usedTriggerTypes = new Set(triggers.map((t) => t.block.type));
 
     line("# code.py for a Making a Difference toy, made with the Toy Code Builder.");
-    line("# To change the toy, open this file in the builder. (The builder reads the");
-    line("# project line at the end of this file, so changes you make to the code");
-    line("# itself won't show up there.)");
+    line("# To change the toy, open this file in the builder. Values you change here");
+    line("# (pins, numbers, colours, track numbers) come back into the blocks; other");
+    line("# changes, like new lines, don't. Comments you add aren't kept.");
     line();
     line("import board");
     if (mp3s.length || spis.length) line("import busio");
@@ -745,7 +745,11 @@
     line();
     line("# ----------------------------------------------------------------------------");
     line("# The Toy Code Builder uses the line below to reopen this toy. Don't edit it.");
-    line(ToyBuilder.PROJECT_MARKER + JSON.stringify(ToyBuilder.saveProject(ws)));
+    // The project, with a fingerprint of the code above, so the builder can
+    // tell whether the code was changed by hand (see code_edits.js)
+    const savedProject = ToyBuilder.saveProject(ws);
+    if (ToyBuilder.codeFingerprint) savedProject.code = ToyBuilder.codeFingerprint(out.join("\n"));
+    line(ToyBuilder.PROJECT_MARKER + JSON.stringify(savedProject));
 
     // ---- Files for the Pico ----
     const files = [...catalog.picoFiles.always];

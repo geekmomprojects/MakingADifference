@@ -550,13 +550,32 @@
     e.target.value = "";
     if (!file) return;
     try {
-      load(ToyBuilder.projectFromFileText(await file.text()));
+      const text = await file.text();
+      load(ToyBuilder.projectFromFileText(text));
+      // Values changed by hand in the code come back into the blocks
+      const edits = ToyBuilder.readCodeEdits(ws, text);
+      if (edits.applied.length) update();
       setFileName(file.name);
-      showMessage(`Opened ${file.name}.`, "ok");
+      const n = edits.applied.length;
+      showMessage(`Opened ${file.name}.${n ? ` ${n === 1 ? "1 change" : `${n} changes`} made to the code came back into the blocks.` : ""}`, "ok");
+      if (edits.edited) showCodeEdits(file.name, edits);
     } catch (err) {
       showMessage(`Couldn't open ${file.name}: ${err.message}`, "error");
     }
   });
+
+  // After opening a file whose code was changed by hand: what came back into
+  // the blocks, and what couldn't
+  function showCodeEdits(name, edits) {
+    const parts = [];
+    if (edits.applied.length) parts.push(`These changes made to the code in ${name} are now in the blocks:\n` + edits.applied.map((t) => "• " + t).join("\n"));
+    if (edits.skipped.length) parts.push("These changes couldn't come back into the blocks, so the blocks keep what they had:\n" + edits.skipped.map((t) => "• " + t).join("\n"));
+    if (!edits.applied.length && !edits.skipped.length) parts.push(`The code in ${name} was changed, but only in ways that don't change the toy (like spacing or comments).`);
+    if (edits.olderBuilder) parts.push("This file was saved by an earlier version of the Toy Code Builder, so some of these differences may come from the builder, not from changes to the code.");
+    if (edits.applied.length) parts.push("Save the toy to keep these changes in the file. Undo (Ctrl+Z) puts the blocks back as they were saved.");
+    else if (edits.skipped.length) parts.push("To keep the changes listed above, make them in the blocks, then save.");
+    ToyBuilder.showInfo("Changes made to the code", parts.join("\n\n"));
+  }
 
   // Save: in browsers with a Save dialog (Chrome, Edge), choose the name and
   // folder there, even the CIRCUITPY drive. Others ask for the name and

@@ -24,7 +24,7 @@ const Blockly = globalThis.Blockly;
 // The on-screen workspace knows whether a block is being dragged; the
 // headless one used in these tests doesn't. Nothing is ever dragged here.
 if (!Blockly.Workspace.prototype.isDragging) Blockly.Workspace.prototype.isDragging = () => false;
-for (const file of ["catalog.js", "blocks.js", "generator.js", "samples.js"]) {
+for (const file of ["catalog.js", "blocks.js", "code_edits.js", "generator.js", "samples.js"]) {
   require(path.join(__dirname, "..", file));
 }
 const ToyBuilder = globalThis.ToyBuilder;
@@ -215,6 +215,244 @@ const named = (ws, type, name) => ws.getBlocksByType(type, false).find((b) => b.
   });
   await test("a file that wasn't made by the builder is refused with a clear message", async () => {
     assert.throws(() => ToyBuilder.projectFromFileText("import board\nprint('hi')\n"), /wasn't made by the Toy Code Builder/);
+  });
+
+  console.log("Values changed in code.py come back into the blocks:");
+  // Open a file as the page does: blocks from the project line, then the code's changes
+  const openFile = (text) => {
+    const ws = newWorkspace();
+    ToyBuilder.loadProject(ws, ToyBuilder.projectFromFileText(text));
+    return { ws, report: ToyBuilder.readCodeEdits(ws, text) };
+  };
+  const sampleCode = (name) => ToyBuilder.generate(load(ToyBuilder.samples[name])).code;
+  const edit = (code, pairs) => pairs.reduce((c, [a, b]) => { assert.ok(c.includes(a), "test edit not found: " + a); return c.replace(a, b); }, code);
+  // The blocks are just as they were saved: their code has the saved fingerprint
+  const unchanged = (ws, text) => assert.strictEqual(ToyBuilder.codeFingerprint(ToyBuilder.generate(ws).code), ToyBuilder.projectFromFileText(text).code);
+  // After the changes come back, reading the file again finds nothing more to change
+  const settled = (ws, text) => {
+    const again = ToyBuilder.readCodeEdits(ws, text);
+    assert.deepStrictEqual([again.applied, again.skipped], [[], []], "the blocks don't match the file yet");
+  };
+  const every = sampleCode("Every kind of trigger");
+  const two = sampleCode("Two strips, a servo and a joystick");
+  const gameCode = sampleCode("Press the right button (game)");
+
+  await test("an unchanged file, or one with only spacing, comments and quotes changed, changes nothing", async () => {
+    for (const name of Object.keys(ToyBuilder.samples)) {
+      const { report } = openFile(sampleCode(name));
+      assert.deepStrictEqual(report, { edited: false, applied: [], skipped: [], olderBuilder: false }, name);
+    }
+    const tidied = edit(two, [
+      ["brightness=0.3, auto_write=False)", "brightness = 0.30,   auto_write = False)  # brighter later"],
+      ["base_left = PixelSubset(pixel_object=base, start=0, end=15)", "base_left = PixelSubset(\n    pixel_object=base,\n    start=0, end=15,\n)"],
+      ['wave = ActionServo("wave",', "wave = ActionServo('wave',"],
+      ["speed=0.05, color=(255, 0, 0), tail_length=5, bounce=True", "bounce=True, tail_length=5, color=(255,0,0), speed=0.05"],
+      ["### --- Actions", "### --- Actions\n# Students' notes go here"],
+    ]);
+    const { ws, report } = openFile(tidied);
+    assert.deepStrictEqual(report.applied, []);
+    assert.deepStrictEqual(report.skipped, []);
+    unchanged(ws, tidied);
+  });
+
+  await test("pins, numbers, track settings, optional settings and tag IDs come back", async () => {
+    const text = edit(every, [
+      ["BUTTON_A_PIN         = board.GP2", "BUTTON_A_PIN = board.GP3"],
+      ["beep = ActionSound(player=mp3_player, track_num=7, track_duration=1.5)", "beep = ActionSound(player=voice, track_num=9)"],
+      ["boop = ActionSound(player=mp3_player, track_num=8)", "boop = ActionSound(player=mp3_player, track_num=8, track_duration=2)"],
+      ["blink = ActionGroup(2, light)", "blink = ActionGroup(2.5, light)"],
+      ["cutoff_distance=10", "cutoff_distance=25"],
+      ["random_actions=True)", "random_actions=False)"],
+      ['tags={"star": ["92F88AEE", "81DFA7A4"]}', "tags={'star': ['92f88aee']}"],
+      ["gain=38", "gain=43"],
+      ["toggle_both=False", "toggle_both=False, allow_restart=True"],
+      ["VOICE_TX_PIN         = board.GP8", "VOICE_TX_PIN = board.GP20"],
+      ["VOICE_RX_PIN         = board.GP9", "VOICE_RX_PIN = board.GP21"],
+    ]);
+    const { ws, report } = openFile(text);
+    assert.deepStrictEqual(report.skipped, []);
+    assert.strictEqual(report.applied.length, 13);
+    const f = (type, name, field) => named(ws, type, name).getFieldValue(field);
+    assert.strictEqual(f("trigger_button", "button_a", "PIN"), "GP3");
+    assert.deepStrictEqual([f("act_sound", "beep", "DEVICE"), f("act_sound", "beep", "TRACK"), f("act_sound", "beep", "DURATION")], ["voice", 9, 0]);
+    assert.strictEqual(f("act_sound", "boop", "DURATION"), 2);
+    assert.strictEqual(f("group", "blink", "SECONDS"), 2.5);
+    assert.deepStrictEqual([f("trigger_ping", "ping_sensor", "CUTOFF"), f("trigger_ping", "ping_sensor", "RANDOM")], [25, "False"]);
+    assert.deepStrictEqual([f("trigger_rfid", "rfid_reader", "TAGIDS0"), f("trigger_rfid", "rfid_reader", "GAIN")], ["92F88AEE", "43"]);
+    assert.strictEqual(f("trigger_toggle", "toggle_c", "ALLOW_RESTART"), "True");
+    assert.strictEqual(f("hw_mp3", "voice", "UART"), "GP20,GP21");
+    assert.ok(named(ws, "trigger_toggle", "toggle_c").getField("ALLOW_RESTART").isVisible(), "a changed optional setting is shown");
+    settled(ws, text);
+    const result = ToyBuilder.generate(ws);
+    assert.deepStrictEqual(errors(result), []);
+    runOnFakeHardware(result.code, "edited_every_kind");
+  });
+
+  await test("brightness, LED counts, sections, animation settings, servo angles and sequences come back", async () => {
+    const text = edit(two, [
+      ["EYES_NUM_PIXELS    = 12", "EYES_NUM_PIXELS = 16"],
+      ["brightness=0.3", "brightness=0.5"],
+      ["start=15, end=30", "start=12, end=30"],
+      ["speed=0.05, color=(255, 0, 0), tail_length=5, bounce=True", "speed=0.08, color=(0, 128, 255), reverse=True"],
+      ["colors=[(255, 0, 0), (0, 255, 0)], size=3", "colors=[(255, 0, 0), (0, 0, 255)], size=4"],
+      ["start_angle=20, end_angle=160, period=3", "start_angle=10, end_angle=170, period=2.5"],
+      ["track_list=[1, 2, 3], duration_list=[2, 2, 2]", "track_list=[4, 2, 3], duration_list=[2, 2.5, 2]"],
+      ["JOYSTICK_RIGHT_PIN = board.GP28", "JOYSTICK_RIGHT_PIN = board.GP22"],
+    ]);
+    const { ws, report } = openFile(text);
+    assert.deepStrictEqual(report.skipped, []);
+    const f = (type, name, field) => named(ws, type, name).getFieldValue(field);
+    assert.deepStrictEqual([f("hw_strip", "eyes", "COUNT"), f("hw_strip", "eyes", "BRIGHTNESS")], [16, 0.5]);
+    assert.strictEqual(f("hw_subset", "base_right", "START"), 12);
+    const comet = named(ws, "act_animation", "red_comet");
+    assert.deepStrictEqual(["SPEED", "COLOUR_R", "COLOUR_G", "COLOUR_B", "OPT_Comet_tail_length", "OPT_Comet_bounce", "OPT_Comet_reverse"].map((x) => comet.getFieldValue(x)),
+      [0.08, 0, 128, 255, 0, "False", "True"]);
+    assert.strictEqual(f("act_custom_animation", "left_chase", "ARGS"), "speed=0.1, colors=[(255, 0, 0), (0, 0, 255)], size=4");
+    assert.deepStrictEqual([f("act_servo", "wave", "START"), f("act_servo", "wave", "END"), f("act_servo", "wave", "PERIOD")], [10, 170, 2.5]);
+    assert.deepStrictEqual(named(ws, "act_sequence", "tune").rowValues().map((r) => r.map(Number)), [[4, 2], [2, 2.5], [3, 2]]);
+    assert.strictEqual(f("trigger_joystick", "joystick", "RIGHT_PIN"), "GP22");
+    settled(ws, text);
+    const result = ToyBuilder.generate(ws);
+    assert.deepStrictEqual(errors(result), []);
+    runOnFakeHardware(result.code, "edited_two_strips");
+  });
+
+  await test("an instruction's target comes back", async () => {
+    const text = edit(gameCode, [['ask_red.set_data("target", button_red)', 'ask_red.set_data("target", button_blue)']]);
+    const { ws, report } = openFile(text);
+    assert.deepStrictEqual(report.skipped, []);
+    assert.strictEqual(named(ws, "group", "ask_red").getFieldValue("TARGET"), "button_blue");
+    settled(ws, text);
+  });
+
+  await test("changes that can't come back are reported, and the blocks stay as they were saved", async () => {
+    const cases = [
+      [["BUTTON_A_PIN         = board.GP2", "BUTTON_A_PIN = board.GP40"], /board\.GP40 isn't one of the choices for BUTTON_A_PIN/],
+      [["cutoff_distance=10", "cutoff_distance=1000"], /cutoff_distance needs to be a whole number from 1 to 400/],
+      [["cutoff_distance=10", "cutoff_distance=far"], /cutoff_distance needs to be a number/],
+      [["blink = ActionGroup(2, light)", "blink = ActionGroup(2, light, beep)"], /the group's actions changed/],
+      [["red_led = ActionLED(pin=RED_LED_PIN)", "red_led = ActionLED(pin=RED_LED_PIN)\nextra = ActionLED(pin=board.GP22)"], /Line \d+: extra = ActionLED\(pin=board\.GP22\) is a new line/],
+      [["hello = ActionSound(player=voice, track_num=1)\n", ""], /hello = ActionSound\(player=voice, track_num=1\) isn't in the file any more/],
+      [["VOICE_TX_PIN         = board.GP8", "VOICE_TX_PIN = board.GP2"], /the pins GP2, GP9 can't be used together for voice/],
+      [["track_num=8)", "track_num=8, volume=3)"], /volume=3 was added, and the block has no volume/],
+      [['tags={"star": ["92F88AEE", "81DFA7A4"]}', 'tags={"moon": ["92F88AEE", "81DFA7A4"]}'], /the tag names changed/],
+      [['button_a = ButtonTrigger("button_a"', 'button_a = ButtonTrigger("big_button"'], /can't be changed in the code/],
+      [["toy = Toy(triggers=[button_a, ir_sensor,", "toy = Toy(triggers=[ir_sensor,"], /\(toy\): this line can't be changed in the code/],
+      [["boop = ActionSound(", "bloop = ActionSound("], /bloop = ActionSound\(.*is a new line/],
+      [["spi = busio.SPI(clock=SPI_SCK_PIN", "spi = busio.SPI(clock=board.GP2"], /\(spi\): this line can't be changed in the code\. Its pins can be changed in the Hardware settings/],
+    ];
+    for (const [pair, pattern] of cases) {
+      const text = edit(every, [pair]);
+      const { ws, report } = openFile(text);
+      assert.deepStrictEqual(report.applied, [], `nothing should come back for ${pair[1]}`);
+      assert.match(report.skipped.join("\n"), pattern);
+      unchanged(ws, text);
+    }
+  });
+
+  await test("good changes come back even when others in the same file can't", async () => {
+    const text = edit(every, [["BUTTON_A_PIN         = board.GP2", "BUTTON_A_PIN = board.GP3"], ["cutoff_distance=10", "cutoff_distance=1000"],
+      ["track_num=8)", "track_num=11)"]]);
+    const { ws, report } = openFile(text);
+    assert.strictEqual(report.applied.length, 2);
+    assert.match(report.applied.join("\n"), /BUTTON_A_PIN: board\.GP2 → board\.GP3/);
+    assert.match(report.applied.join("\n"), /boop track_num: 8 → 11/);
+    assert.match(report.skipped.join("\n"), /cutoff_distance/);
+    assert.strictEqual(named(ws, "trigger_ping", "ping_sensor").getFieldValue("CUTOFF"), 10);
+  });
+
+  await test("a UART's pins change together; one pin of a pair on its own can't", async () => {
+    const ok = edit(every, [["VOICE_TX_PIN         = board.GP8", "VOICE_TX_PIN = board.GP4"], ["VOICE_RX_PIN         = board.GP9", "VOICE_RX_PIN = board.GP5"]]);
+    const r1 = openFile(ok);
+    assert.deepStrictEqual(r1.report.skipped, []);
+    assert.strictEqual(named(r1.ws, "hw_mp3", "voice").getFieldValue("UART"), "GP4,GP5");
+    const bad = edit(every, [["VOICE_RX_PIN         = board.GP9", "VOICE_RX_PIN = board.GP5"]]);
+    const r2 = openFile(bad);
+    assert.deepStrictEqual(r2.report.applied, []);
+    assert.match(r2.report.skipped.join("\n"), /the pins GP8, GP5 can't be used together for voice\. The sets the Pico has are: GP8, GP9 \(UART1\);/);
+    unchanged(r2.ws, bad);
+  });
+
+  await test("a change that would add or take out lines doesn't come back", async () => {
+    // Changing the instruction trigger changes which groups have targets
+    const text = edit(gameCode, [["instruction_trigger=button_a", "instruction_trigger=button_red"]]);
+    const { ws, report } = openFile(text);
+    assert.deepStrictEqual(report.applied, []);
+    assert.match(report.skipped.join("\n"), /would also (add or take out lines|change line)/);
+    unchanged(ws, text);
+  });
+
+  await test("a custom animation's settings come back, but not a different class", async () => {
+    const blocks = [strip("eyes", "GP27"), custom("swirl", "eyes", "RainbowComet", "speed=0.1, tail_length=7"), button("button_a", "GP2", [group([use("animation", "swirl")])])];
+    const code = ToyBuilder.generate(load(project(blocks))).code;
+    const r1 = openFile(edit(code, [["tail_length=7)", "tail_length=9, bounce=True)"]]));
+    assert.deepStrictEqual(r1.report.skipped, []);
+    assert.strictEqual(named(r1.ws, "act_custom_animation", "swirl").getFieldValue("ARGS"), "speed=0.1, tail_length=9, bounce=True");
+    const r2 = openFile(edit(code, [["RainbowComet(eyes", "Comet(eyes"]]));
+    assert.deepStrictEqual(r2.report.applied, []);
+    assert.match(r2.report.skipped.join("\n"), /Comet is used instead of RainbowComet/);
+  });
+
+  await test("a line that can't be read is reported, and nothing after it is guessed at", async () => {
+    const text = edit(two, [["base = neopixel.NeoPixel(pin=BASE_PIN, n=BASE_NUM_PIXELS, brightness=0.2, auto_write=False)", "base = neopixel.NeoPixel(pin=BASE_PIN, n=BASE_NUM_PIXELS, brightness=0.25, auto_write=False"]]);
+    const { ws, report } = openFile(text);
+    assert.deepStrictEqual(report.applied, []);
+    assert.match(report.skipped[0], /Line \d+: the builder can't read this line/);
+    assert.match(report.skipped.join("\n"), /lines after it couldn't be checked/);
+    assert.strictEqual(report.skipped.length, 2);
+    unchanged(ws, text);
+  });
+
+  await test("the changes are one step that Undo takes back", async () => {
+    const text = edit(every, [["BUTTON_A_PIN         = board.GP2", "BUTTON_A_PIN = board.GP3"], ["cutoff_distance=10", "cutoff_distance=25"]]);
+    const { ws } = openFile(text);
+    await waitForEvents();
+    ws.undo(false);
+    await waitForEvents();
+    unchanged(ws, text);
+  });
+
+  await test("an unfinished toy (with ... where nothing is picked yet) still gets its changes", async () => {
+    const code = ToyBuilder.generate(load(project([sound("a", 1, ToyBuilder.NONE), button("button_a", "GP2", [group([use("sound", "a")])])]))).code;
+    assert.match(code, /player=\.\.\./);
+    const text = edit(code, [["track_num=1", "track_num=4"]]);
+    const { ws, report } = openFile(text);
+    assert.deepStrictEqual(report.skipped, []);
+    assert.strictEqual(named(ws, "act_sound", "a").getFieldValue("TRACK"), 4);
+  });
+
+  await test("Windows line endings change nothing, and edited files with them still work", async () => {
+    const crlf = every.replace(/\n/g, "\r\n");
+    assert.strictEqual(openFile(crlf).report.edited, false);
+    const { ws, report } = openFile(edit(crlf, [["cutoff_distance=10", "cutoff_distance=12"]]));
+    assert.deepStrictEqual(report.skipped, []);
+    assert.strictEqual(named(ws, "trigger_ping", "ping_sensor").getFieldValue("CUTOFF"), 12);
+  });
+
+  await test("values between a setting's steps, colours out of range, imports and repeated lines are reported", async () => {
+    const cases = [
+      [every, ["track_duration=1.5", "track_duration=1.55"], /track_duration goes in steps of 0\.1, so 1\.55 can't be used/],
+      [two, ["color=(255, 150, 0)", "color=(300, 150, 0)"], /color needs to be a whole number from 0 to 255/],
+      [two, ["color=(255, 150, 0)", "color=(255, 150)"], /color needs to be three numbers/],
+      [every, ["import board\n", "import board\nimport time\n"], /import time is a new or changed import/],
+      [every, ["blink = ActionGroup(2, light)", "blink = ActionGroup(2, light)\nblink = ActionGroup(3, light)"], /blink is written more than once/],
+    ];
+    for (const [code, pair, pattern] of cases) {
+      const text = edit(code, [pair]);
+      const { ws, report } = openFile(text);
+      assert.deepStrictEqual(report.applied, [], `nothing should come back for ${pair[1]}`);
+      assert.match(report.skipped.join("\n"), pattern);
+      unchanged(ws, text);
+    }
+  });
+
+  await test("a file saved by an earlier builder says some differences may come from the builder", async () => {
+    const saved = ToyBuilder.projectFromFileText(every);
+    const older = every.replace(JSON.stringify(saved), () => JSON.stringify(Object.assign({}, saved, { code: "00000000" })));
+    const text = edit(older, [["cutoff_distance=10", "cutoff_distance=25"]]);
+    const { report } = openFile(text);
+    assert.strictEqual(report.olderBuilder, true);
+    assert.strictEqual(report.applied.length, 1);
   });
 
   console.log("Mistakes are reported:");

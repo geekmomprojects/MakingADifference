@@ -81,7 +81,33 @@ pop-ups for the page.
 To change a toy later, click **Open…** and pick its file. **Save…** then
 suggests the same name (a new toy or an example suggests `code.py`). The
 builder reads the line at the end of the file to get the blocks back.
-Changes made to the Python by hand don't come back into the blocks.
+
+**Values changed in the code come back.** Students can change `code.py` on
+the Pico to try things out (a pin, a colour, a speed, a track number), then
+open the file in the builder: the changed values go into the blocks. These
+can come back:
+
+- pins and LED counts in the Hardware settings (a UART's or SPI bus's pins
+  change together, as a set the Pico has)
+- numbers: brightness, speeds, colours, track numbers and durations, servo
+  angles, group durations, cutoff distances, strip section start and end
+- a sound sequence's tracks and seconds (with the same number of tracks)
+- the settings behind a block's (+), like `random_actions`, `allow_restart`,
+  `gain` or an animation's `tail_length` (added, changed or taken out)
+- an RFID reader's tag IDs, and which device, trigger or target a block picks
+- a custom animation's typed-in settings
+
+Other changes don't come back, and the builder lists them with the reason:
+new or deleted lines, renamed things, a different animation pattern or
+class, actions added to a group, and values the block can't hold (a pin it
+doesn't offer, a number out of range). Comments added to the code aren't
+kept. After opening, a window lists what came back and what didn't. Undo
+puts the blocks back as they were saved, and **Save…** keeps the changes.
+
+To make sure the blocks and the code never disagree, the builder checks its
+work: after putting values into the blocks, it makes the code again and
+compares each changed line with the file. A line that doesn't match gets its
+old values back, and is listed as not brought back.
 
 The builder remembers the blocks between visits, in the browser on that
 computer only.
@@ -113,6 +139,7 @@ computer only.
 | `catalog.js` | Facts the blocks use: pins, colours, animation patterns, files the Pico needs |
 | `blocks.js` | The blocks, and the workspace behaviour (unique names, free pins, the next unused track for a new sound, renaming) |
 | `generator.js` | Turns the blocks into `code.py`, and checks for problems |
+| `code_edits.js` | Reads values changed by hand in an opened `code.py`, and puts them back into the blocks |
 | `samples.js` | The example toys |
 | `test/` | Tests (see below) |
 
@@ -150,4 +177,7 @@ the builder writes, the tests fail.
   `generator.js` to write its code. Label each parameter with its name in
   the library, and put rarely used ones in the block's (+) row with their
   library defaults. Add it to an example in `samples.js` so
-  the tests cover it.
+  the tests cover it. To let its values come back from edited code, add
+  its parameters to `READERS` in `code_edits.js` (and its pins to
+  `SETTING_FIELDS`). Without that, edits to its line are reported as not
+  brought back, so nothing goes wrong, but nothing comes back either.
