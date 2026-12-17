@@ -755,6 +755,91 @@ const named = (ws, type, name) => ws.getBlocksByType(type, false).find((b) => b.
       /There are two run blocks/);
   });
 
+  // A game block with streak rewards: [[3, [groups]], [7, [groups]]]
+  const streakGame = (streaks, fields = {}) => ({ type: "game_run",
+    extraState: { streaks: streaks.map(([n]) => n) },
+    fields: Object.assign({ INSTRUCTIONS: "button_a" }, ...streaks.map(([n], i) => ({ ["STREAKCOUNT" + i]: n })), fields),
+    inputs: Object.assign({}, ...streaks.map(([, groups], i) => (groups.length ? { ["STREAK" + i]: { block: chain(groups) } } : {}))) });
+  const streakBlocks = (streaks) => [led("light", "LED"), led("red", "GP2"), led("green", "GP3"),
+    button("button_a", "GP16", [group([use("led", "light")], "button_b", 2, "ask_b")]),
+    button("button_b", "GP17", [group([use("led", "red")], null, 2, "right_b")]),
+    streakGame(streaks)];
+  await test("a game's streak rewards are written as streak_rewards, and run", async () => {
+    const { result } = generateFrom([...streakBlocks([[3, [group([use("led", "green")], null, 4, "well_done")]],
+                                                      [7, [useGroup("right_b")]]])]);
+    assert.deepStrictEqual(errors(result), []);
+    assert.match(result.code, /\ngame = InstructionGame\(instruction_trigger=button_a,\s+triggers=\[button_a, button_b\],\s+streak_rewards=\{3: well_done, 7: right_b\}\)/);
+    assert.match(result.code, /\nwell_done = ActionGroup\(4, green\)/);
+    runOnFakeHardware(result.code, "game_streak_rewards");
+    const { result: none } = generateFrom(streakBlocks([]));
+    assert.doesNotMatch(none.code, /streak_rewards/);
+  });
+  await test("streak rewards with no group, two groups, or the same number twice", async () => {
+    expectProblem(streakBlocks([[3, []]]), /reward group for 3 in a row is empty/);
+    expectProblem(streakBlocks([[3, [group([use("led", "green")]), group([use("led", "green")])]]]), /reward group for 3 in a row can only be one group/);
+    expectProblem(streakBlocks([[3, [group([use("led", "green")])]], [3, [group([use("led", "green")])]]]), /two reward groups for 3 in a row/);
+  });
+  await test("adding and removing streak rewards, undo, and reopening", async () => {
+    const ws = load(project(streakBlocks([])));
+    await waitForEvents();
+    const game = ws.getBlocksByType("game_run", false)[0];
+    game.changeStreaks(null);                              // (+) add a reward group
+    game.changeStreaks(null);
+    await waitForEvents();
+    assert.deepStrictEqual(game.streakRows(), [3, 6]);
+    const plusShown = (i) => game.getField("STREAK" + i + "_ADD").isVisible();
+    assert.deepStrictEqual([plusShown(0), plusShown(1)], [true, true]);
+    game.addGroupTo("STREAK0");                            // (+) by reward group
+    game.addGroupTo("STREAK1");
+    await waitForEvents();
+    assert.deepStrictEqual([plusShown(0), plusShown(1)], [false, false], "a full reward slot hides its (+)");
+    const rewardName = (i) => game.getInputTargetBlock("STREAK" + i).getFieldValue("NAME");
+    const second = rewardName(1);
+    game.changeStreaks(0);                                 // (-) remove 3 in a row and its group
+    await waitForEvents();
+    assert.deepStrictEqual(game.streakRows(), [6]);
+    assert.strictEqual(rewardName(0), second);
+    assert.strictEqual(plusShown(0), false);
+    game.getInputTargetBlock("STREAK0").unplug();          // taking the group out shows the (+) again
+    await waitForEvents();
+    assert.strictEqual(plusShown(0), true);
+    ws.undo(false); await waitForEvents();
+    ws.undo(false); await waitForEvents();                 // one undo brings it back
+    assert.deepStrictEqual(game.streakRows(), [3, 6]);
+    assert.strictEqual(rewardName(1), second);
+    game.setFieldValue(7, "STREAKCOUNT1");
+    const reopened = load(ToyBuilder.saveProject(ws));     // saved and reopened
+    const again = reopened.getBlocksByType("game_run", false)[0];
+    assert.deepStrictEqual(again.streakRows(), [3, 7]);
+    assert.match(ToyBuilder.generate(reopened).code, /streak_rewards=\{3: \w+, 7: \w+\}/);
+  });
+  await test("a streak reward's number changed in code.py comes back; other changes to them don't", async () => {
+    const code = ToyBuilder.generate(load(project(streakBlocks([[3, [group([use("led", "green")], null, 2, "well_done")]],
+                                                                [7, [group([use("led", "red")], null, 2, "amazing")]]])))).code;
+    assert.match(code, /streak_rewards=\{3: well_done, 7: amazing\}/);
+    let text = edit(code, [["streak_rewards={3: well_done, 7: amazing}", "streak_rewards={4: well_done, 7: amazing}"]]);
+    let { ws, report } = openFile(text);
+    assert.deepStrictEqual(report.skipped, []);
+    assert.strictEqual(report.applied.length, 1);
+    assert.deepStrictEqual(ws.getBlocksByType("game_run", false)[0].streakRows(), [4, 7]);
+    settled(ws, text);
+    for (const [changed, why] of [
+      ["streak_rewards={3: amazing, 7: well_done}", /groups changed/],
+      ["streak_rewards={3: well_done}", /groups changed/],
+      ["streak_rewards={0: well_done, 7: amazing}", /whole number from 1 to 99/],
+    ]) {
+      text = edit(code, [["streak_rewards={3: well_done, 7: amazing}", changed]]);
+      ({ ws, report } = openFile(text));
+      assert.strictEqual(report.skipped.length, 1, changed);
+      assert.match(report.skipped[0], why, changed);
+      assert.deepStrictEqual(ws.getBlocksByType("game_run", false)[0].streakRows(), [3, 7], changed);
+    }
+    // The same number twice comes back, and the builder points out the mistake
+    text = edit(code, [["streak_rewards={3: well_done, 7: amazing}", "streak_rewards={3: well_done, 3: amazing}"]]);
+    ({ ws, report } = openFile(text));
+    assert.deepStrictEqual(ws.getBlocksByType("game_run", false)[0].streakRows(), [3, 3]);
+    assert.match(errors(ToyBuilder.generate(ws)).join("\n"), /two reward groups for 3 in a row/);
+  });
   console.log("Workspace behaviour:");
   await test("new blocks get new names and free pins", async () => {
     const ws = newWorkspace();

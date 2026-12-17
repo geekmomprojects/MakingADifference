@@ -259,10 +259,11 @@
       }
       if (block.type === "toy_run") return "toy = Toy(triggers=[...every trigger...])\ntoy.run()";
       if (block.type === "game_run") {
-        const wrong = chain(block, "WRONG")[0];
-        const wrongName = wrong ? (wrong.type === "use_group" ? listed(wrong, "GROUP") : wrong.getFieldValue("NAME")) : null;
+        const groupName = (b) => (b ? (b.type === "use_group" ? listed(b, "GROUP") : b.getFieldValue("NAME")) : null);
+        const wrongName = groupName(chain(block, "WRONG")[0]);
+        const rewards = block.streakRows().map((n, i) => `${n}: ${groupName(chain(block, "STREAK" + i)[0]) || "..."}`);
         return `game = InstructionGame(instruction_trigger=${listed(block, "INSTRUCTIONS")}, triggers=[...every trigger...]` +
-          `${wrongName ? `, wrong_answer_group=${wrongName}` : ""})\ngame.run()`;
+          `${wrongName ? `, wrong_answer_group=${wrongName}` : ""}${rewards.length ? `, streak_rewards={${rewards.join(", ")}}` : ""})\ngame.run()`;
       }
     } catch (e) { /* a half-built block: no hint */ }
     return "";
@@ -536,7 +537,7 @@
       const g = gameRuns[0];
       const instrName = g.getFieldValue("INSTRUCTIONS");
       const instr = triggers.find((t) => t.name === instrName);
-      game = { block: g, instr: null, wrong: null, targets: [] };
+      game = { block: g, instr: null, wrong: null, targets: [], streaks: [] };
       if (!instrName || instrName === NONE()) {
         error("Choose the instruction_trigger in the InstructionGame block.");
       } else if (!instr) {
@@ -572,6 +573,18 @@
         game.wrong = groupFor(wrong[0], "The InstructionGame's wrong_answer_group");
         if (game.wrong) game.wrong.users += 1;
       }
+      // Streak rewards: one group for each number in a row
+      const seenCounts = new Set();
+      g.streakRows().forEach((count, i) => {
+        const which = `The InstructionGame's reward group for ${count} in a row`;
+        if (seenCounts.has(count)) error(`The InstructionGame has two reward groups for ${count} in a row. Change one of the numbers, or remove one with its (−).`);
+        seenCounts.add(count);
+        const reward = chain(g, "STREAK" + i);
+        if (reward.length === 0) { error(`${which} is empty. Add an action group with the (+) by reward group, or remove the reward with its (−).`); return; }
+        if (reward.length > 1) error(`${which} can only be one group.`);
+        const rg = groupFor(reward[0], which);
+        if (rg) { rg.users += 1; game.streaks.push([count, rg]); }
+      });
     }
 
     // A custom animation's class can't have the same name as a block
@@ -735,6 +748,7 @@
       line("### --- Run the game");
       const args = [`instruction_trigger=${game.instr.name}`, allTriggers];
       if (game.wrong) args.push(`wrong_answer_group=${game.wrong.name}`);
+      if (game.streaks.length) args.push({ kw: "streak_rewards", open: "{", close: "}", items: game.streaks.map(([n, rg]) => `${n}: ${rg.name}`) });
       renderCall("game = InstructionGame(", args).forEach((l) => line(l, gameRuns[0]));
       line("game.run()", gameRuns[0]);
     } else if (toyRuns.length) {

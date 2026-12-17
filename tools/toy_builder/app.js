@@ -457,15 +457,19 @@
     const want = runSelect.value;
     const existing = runBlocks();
     if (existing.length === 1 && existing[0].type === want) return;
-    let block, freed = null;
+    let block;
+    const freed = [];
     Blockly.Events.setGroup(true);
     try {
       const at = existing.length ? existing[0].getRelativeToSurfaceXY() : null;
       for (const old of existing) {
-        // The game's wrong_answer_group stays, on its own. (A "use group"
-        // block is only a reference to a shared group, so it goes.)
-        const wrong = old.getInputTargetBlock("WRONG");
-        if (wrong && wrong.type === "group") { wrong.unplug(); freed = wrong; }
+        // The game's wrong_answer_group and reward groups stay, on their own.
+        // (A "use group" block is only a reference to a shared group, so it goes.)
+        const inputs = ["WRONG", ...(old.streakCount ? old.streakRows().map((n, i) => "STREAK" + i) : [])];
+        for (const input of inputs) {
+          const g = old.getInputTargetBlock(input);
+          if (g && g.type === "group") { g.unplug(); freed.push(g); }
+        }
         old.dispose(false);
       }
       block = ws.newBlock(want);
@@ -473,13 +477,18 @@
       ToyBuilder.setUpNewBlock(block);
       block.render();
       if (at) block.moveTo(at); else placeInColumn(block);
-      if (freed) placeInColumn(freed);
+      for (const g of freed) placeInColumn(g);
     } finally {
       Blockly.Events.setGroup(false);
     }
     Blockly.common.setSelected(block);
     scrollIntoView(block);
-    if (freed) showMessage(`The game's wrong_answer_group, ${freed.getFieldValue("NAME")}, is now on its own. Delete it if you don't need it.`);
+    if (freed.length) {
+      const names = freed.map((g) => g.getFieldValue("NAME"));
+      showMessage(names.length === 1
+        ? `The game's group ${names[0]} is now on its own. Delete it if you don't need it.`
+        : `The game's groups ${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} are now on their own. Delete them if you don't need them.`);
+    }
   });
 
   // The file the toy is saved as: the name of the file it was opened from, or

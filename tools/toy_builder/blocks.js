@@ -237,11 +237,13 @@
         if (this.trackCount !== undefined) state.tracks = this.trackCount;
         if (this.actionSlots !== undefined) state.actions = this.actionSlots;
         if (this.tagCount) state.tags = this.tagRows();
+        if (this.streakCount) state.streaks = this.streakRows();
         return Object.keys(state).length ? state : null;
       },
       loadExtraState(state) {
         state = state || {};
         if (this.tagCount !== undefined) this.setTags(state.tags || []);
+        if (this.streakCount !== undefined) this.setStreaks(state.streaks || []);
         if (this.trackCount !== undefined && state.tracks) this.setTrackCount(state.tracks);
         if (this.actionSlots !== undefined && state.actions) this.setActionSlots(state.actions);
         this.optionsOpen = !!state.open;
@@ -714,6 +716,34 @@
   const restartSpec = (def) => ({ name: "ALLOW_RESTART", label: "allow_restart", field: boolField(), def });
   const OPTIONAL_HELP = "\n\nClick (+) for more parameters:\nrandom_actions: True plays a random group each time. False plays the groups in order.\nallow_restart: what happens if it's activated while its actions are playing. True starts the next group; False just stops.";
 
+  // The (+) by a list of action groups: add a new group at the end of it.
+  // Trigger blocks and the game block have this.
+  const ADD_GROUP_METHODS = {
+    addGroupTo(inputName) {
+      if (this.isInFlyout) return null;
+      const ws = this.workspace;
+      const oldHeight = this.rendered ? this.getHeightWidth().height : 0;
+      Blockly.Events.setGroup(true);
+      try {
+        const group = ws.newBlock("group");
+        if (ws.rendered) group.initSvg();
+        setUpNewBlock(group);
+        const conn = this.getInput(inputName).connection;
+        let last = conn.targetBlock();
+        while (last && last.getNextBlock()) last = last.getNextBlock();
+        (last ? last.nextConnection : conn).connect(group.previousConnection);
+        if (ws.rendered) {
+          group.render();
+          if (Blockly.renderManagement && Blockly.renderManagement.triggerQueuedRenders) Blockly.renderManagement.triggerQueuedRenders(ws);
+          if (ToyBuilder.onBlockGrew) ToyBuilder.onBlockGrew(this.getRootBlock(), oldHeight);
+        }
+        return group;
+      } finally {
+        Blockly.Events.setGroup(false);
+      }
+    },
+  };
+
   function triggerBlock(type, build, info, methods) {
     defineBlock(type, Object.assign({
       init() {
@@ -724,31 +754,7 @@
         this.infoTitle = t.cls;
         describe(this, info);
       },
-      // The (+) by a list of action groups: add a new group at the end of it
-      addGroupTo(inputName) {
-        if (this.isInFlyout) return null;
-        const ws = this.workspace;
-        const oldHeight = this.rendered ? this.getHeightWidth().height : 0;
-        Blockly.Events.setGroup(true);
-        try {
-          const group = ws.newBlock("group");
-          if (ws.rendered) group.initSvg();
-          setUpNewBlock(group);
-          const conn = this.getInput(inputName).connection;
-          let last = conn.targetBlock();
-          while (last && last.getNextBlock()) last = last.getNextBlock();
-          (last ? last.nextConnection : conn).connect(group.previousConnection);
-          if (ws.rendered) {
-            group.render();
-            if (Blockly.renderManagement && Blockly.renderManagement.triggerQueuedRenders) Blockly.renderManagement.triggerQueuedRenders(ws);
-            if (ToyBuilder.onBlockGrew) ToyBuilder.onBlockGrew(this.getRootBlock(), oldHeight);
-          }
-          return group;
-        } finally {
-          Blockly.Events.setGroup(false);
-        }
-      },
-    }, methods));
+    }, ADD_GROUP_METHODS, methods));
   }
   const groupSlot = (block, input, keyword) => block.appendStatementInput(input).setCheck("Group").appendField(keyword + ":")
     .appendField(new Blockly.FieldImage(icons.plus, 16, 16, "Add an action group", (f) => f.getSourceBlock().addGroupTo(input)), input + "_ADD");
@@ -908,18 +914,96 @@
     },
   });
 
-  defineBlock("game_run", {
+  // The game's streak rewards: each has a row "reward group for 3 in a row"
+  // and a slot for the one group that plays as the reward. The slot's (+)
+  // is hidden while it has a group. In the code they're
+  // streak_rewards={3: well_done}.
+  const STREAK_METHODS = {
+    streakCount: 0,
+    // The number in a row for each reward
+    streakRows() {
+      const rows = [];
+      for (let i = 0; i < this.streakCount; i++) rows.push(this.getFieldValue("STREAKCOUNT" + i));
+      return rows;
+    },
+    // Rebuild the reward rows. (Groups in them must be taken out first: see changeStreaks.)
+    setStreaks(counts) {
+      for (let i = 0; i < this.streakCount; i++) { this.removeInput("STREAKROW" + i); this.removeInput("STREAK" + i); }
+      this.streakCount = counts.length;
+      counts.forEach((count, i) => {
+        this.appendDummyInput("STREAKROW" + i)
+          .appendField("reward group for")
+          .appendField(new Blockly.FieldNumber(count, 1, 99, 1), "STREAKCOUNT" + i)
+          .appendField("in a row")
+          .appendField(new Blockly.FieldImage(icons.minus, 16, 16, "Remove this reward and its group", (f) => f.getSourceBlock().changeStreaks(i)), "STREAKREMOVE" + i);
+        this.appendStatementInput("STREAK" + i).setCheck("Group").appendField("reward group:")
+          .appendField(new Blockly.FieldImage(icons.plus, 16, 16, "Add an action group", (f) => f.getSourceBlock().addGroupTo("STREAK" + i)), "STREAK" + i + "_ADD");
+        this.moveInputBefore("STREAKROW" + i, "ADDSTREAK");
+        this.moveInputBefore("STREAK" + i, "ADDSTREAK");
+      });
+      if (this.rendered && this.queueRender) this.queueRender();
+    },
+    // Each reward slot holds one group, so its (+) only shows while it's empty
+    updateSlots() {
+      let changed = false;
+      for (let i = 0; i < this.streakCount; i++) {
+        const add = this.getField("STREAK" + i + "_ADD");
+        const show = !this.getInputTargetBlock("STREAK" + i);
+        if (add && add.isVisible() !== show) { add.setVisible(show); changed = true; }
+      }
+      if (changed && this.rendered && this.queueRender) this.queueRender();
+    },
+    // Add a reward (removeIndex null), or remove one and its group
+    changeStreaks(removeIndex) {
+      if (this.isInFlyout) return;
+      const counts = this.streakRows();
+      const lists = counts.map((c, i) => this.getInputTargetBlock("STREAK" + i));
+      const oldHeight = this.rendered ? this.getHeightWidth().height : 0;
+      Blockly.Events.setGroup(true);       // one step to undo
+      try {
+        // Take the groups out, so they can go back in with their rewards
+        lists.forEach((b) => { if (b) b.unplug(); });
+        const before = JSON.stringify(this.saveExtraState());
+        let removed = null;
+        if (removeIndex === null) {
+          counts.push(counts.length ? Math.min(99, Math.max(...counts) + 3) : 3);
+          lists.push(null);
+        } else {
+          counts.splice(removeIndex, 1);
+          removed = lists.splice(removeIndex, 1)[0];
+        }
+        this.setStreaks(counts);
+        if (Blockly.Events.isEnabled()) Blockly.Events.fire(new Blockly.Events.BlockChange(this, "mutation", null, before, JSON.stringify(this.saveExtraState())));
+        lists.forEach((b, i) => { if (b) this.getInput("STREAK" + i).connection.connect(b.previousConnection); });
+        if (removed) removed.dispose(false);
+        this.updateSlots();
+        if (this.rendered) {
+          if (Blockly.renderManagement && Blockly.renderManagement.triggerQueuedRenders) Blockly.renderManagement.triggerQueuedRenders(this.workspace);
+          if (ToyBuilder.onBlockGrew) ToyBuilder.onBlockGrew(this, oldHeight);
+        }
+      } finally {
+        Blockly.Events.setGroup(false);
+      }
+    },
+  };
+
+  defineBlock("game_run", Object.assign({
     init() {
       header(this, "InstructionGame", null).appendField("game");
       param(this.appendDummyInput(), "instruction_trigger", new Blockly.FieldDropdown(instructionMenu), "INSTRUCTIONS");
       this.appendDummyInput().appendField("triggers: every trigger");
       this.appendStatementInput("WRONG").setCheck("Group").appendField("wrong_answer_group:");
+      this.appendDummyInput("ADDSTREAK")
+        .appendField(new Blockly.FieldImage(icons.plus, 16, 16, "Add a reward for correct answers in a row", (f) => f.getSourceBlock().changeStreaks(null)))
+        .appendField("add a reward group");
       this.setColour(colours.run);
       this.setDeletable(false);
       this.infoTitle = "Instruction game";
-      describe(this, "An instruction game.\n\ninstruction_trigger: the trigger that gives the instructions, like \"Press the red button\". Each of its action groups gets a target row saying which trigger the user should activate.\n\nActivating the right trigger plays its action groups. A wrong answer plays wrong_answer_group (optional), or repeats the instruction if there isn't one.\n\nTo make a toy instead, choose Toy in Run mode, above the blocks.");
+      describe(this, "An instruction game.\n\ninstruction_trigger: the trigger that gives the instructions, like \"Press the red button\". Each of its action groups gets a target row saying which trigger the user should activate.\n\nActivating the right trigger plays its action groups. A wrong answer plays wrong_answer_group (optional), or repeats the instruction if there isn't one." +
+        "\n\nStreak rewards (optional): click (+) by \"add a reward group\" to play a reward for correct answers in a row, and give it one action group. With a reward group for 3 in a row, every 3rd correct answer in a row plays the reward group instead of the trigger's own action groups. You can add more rewards, like 3 and 7 in a row: the count keeps going towards the next reward, and starts again after the highest one. Only a wrong answer starts the count again." +
+        "\n\nTo make a toy instead, choose Toy in Run mode, above the blocks.");
     },
-  });
+  }, ADD_GROUP_METHODS, STREAK_METHODS));
 
   // ---------- The Add menus above the blocks ----------
   // Each item: [what it is, the block it adds]. The class name is added to the label.

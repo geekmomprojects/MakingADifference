@@ -45,7 +45,10 @@ selects it.
 4. **Run mode:** Toy, or Instruction game. There's always one run block,
    and Run mode swaps it. For a game, choose the `instruction_trigger`. Each
    of that trigger's groups then shows a `target` row: choose which trigger
-   it asks for.
+   it asks for. To reward correct answers in a row, click **(+)** by
+   **add a reward group**, set the number, and put an action group in its
+   slot (it plays instead of the trigger's own group). You can add more than one,
+   like 3 and 7 in a row.
 5. When **Problems** is empty, click **Save…**. Save the toy as `code.py` on
    the CIRCUITPY drive to run it (or under another name to keep it), along
    with the files listed under **Files for the Pico**. Chrome and Edge let
@@ -126,7 +129,8 @@ computer only.
   own and shared between triggers).
 - **Triggers:** `ButtonTrigger`, `IrTrigger`, `ToggleTrigger`,
   `ToggleSwitch`, `PingTrigger`, `RfidTrigger` and `Joystick`.
-- **Run mode:** `Toy` or `InstructionGame`.
+- **Run mode:** `Toy` or `InstructionGame` (with `wrong_answer_group` and
+  `streak_rewards`).
 - **Boards:** the Raspberry Pi Pico. Other boards can be added in
   `catalog.js` (see below).
 

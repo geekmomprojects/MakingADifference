@@ -412,7 +412,7 @@
       const names = (n) => n.args.slice(1).map(canon).join(", ");
       if (names(f) !== names(g)) out.reasons.push("the group's actions changed. Add or take out actions in the block instead");
     } }),
-    game_run: () => ({ kw: { instruction_trigger: { field: "INSTRUCTIONS", kind: "ref" } } }),
+    game_run: () => ({ kw: { instruction_trigger: { field: "INSTRUCTIONS", kind: "ref" }, streak_rewards: streakRewards } }),
   };
   // Triggers: the name, pins (in the settings), lists of groups and the RFID
   // reader's tags must stay; the other settings can change
@@ -437,6 +437,21 @@
       };
     }
     return { args: [null], kw };
+  }
+
+  // The game's streak rewards: {3: well_done, 7: amazing}. The numbers can
+  // change; the rewards and their groups stay (change those in the block).
+  function streakRewards(fv, gv, out) {
+    const what = "streak_rewards";
+    if (!fv || fv.t !== "dict" || !gv || gv.t !== "dict") { out.reasons.push("streak_rewards changed. Add or remove rewards in the block instead"); return; }
+    const groups = (d) => d.entries.map(([, v]) => canon(v)).join(", ");
+    if (groups(fv) !== groups(gv)) { out.reasons.push("the reward groups changed. Change them in the block instead"); return; }
+    fv.entries.forEach(([k], i) => {
+      const old = gv.entries[i][0];
+      if (canon(k) === canon(old)) return;
+      if (k.t !== "num" || !Number.isInteger(k.v) || k.v < 1 || k.v > 99) { out.reasons.push(`${what}: ${show(k)} needs to be a whole number from 1 to 99`); return; }
+      out.changes.push({ field: "STREAKCOUNT" + i, value: k.v, what: `the reward group for ${show(old)} in a row`, from: show(old), to: show(k) });
+    });
   }
 
   // Colour: (red, green, blue)
