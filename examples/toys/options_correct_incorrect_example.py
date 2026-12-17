@@ -88,6 +88,11 @@ action_touched_c  = ActionGroup(5, sound_touched_c, chase_red_animation)
 sound_try_again   = ActionSound(player, 10)  # 3 seconds long - "try again"
 action_try_again  = ActionGroup(3, sound_try_again, rainbow_animation)
 
+# The reward for 3 correct answers in a row (see the end of this file).
+# It plays instead of the button's own actions. Add an ActionSound to it
+# if you have a "well done" track.
+action_well_done  = ActionGroup(4, chase_green_animation)
+
 
 # Buttons B and C play these when they are the correct answer.
 # (action_try_again plays for any wrong answer - see the end of this file)
@@ -119,6 +124,10 @@ trigger_objects      = [ button_a,
 
 # Run the game. Button A gives the instructions; the game waits for the user to activate
 # the trigger the instruction asked for. A wrong answer plays action_try_again.
+# Every 3rd correct answer in a row plays action_well_done instead of the
+# button's own actions. A wrong answer starts the count again.
+# For more than one reward, use something like {3: action_well_done, 7: action_amazing}.
 # The main loop that runs the game is in lib/toy.py
-game = InstructionGame(button_a, trigger_objects, wrong_answer_group=action_try_again)
+game = InstructionGame(button_a, trigger_objects, wrong_answer_group=action_try_again,
+                       streak_rewards={3: action_well_done})
 game.run()

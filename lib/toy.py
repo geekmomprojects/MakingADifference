@@ -96,8 +96,18 @@ class Toy:
 #     otherwise it repeats the instruction.
 #   - Activating the instruction trigger again repeats the same instruction.
 #   - Activating a trigger while its own actions are playing does nothing.
+#
+# Rewards for correct answers in a row (optional):
+#
+#     streak_rewards = {3: action_well_done}
+#
+# On the 3rd correct answer in a row, action_well_done plays instead of the
+# trigger's own actions. You can give more than one reward, like
+# {3: action_well_done, 7: action_amazing}. The count keeps going up towards
+# the next reward, and starts again from 0 after the highest one. Only a wrong
+# answer resets the count; activating the instruction trigger again doesn't.
 class InstructionGame(Toy):
-    def __init__(self, instruction_trigger, triggers, wrong_answer_group=None):
+    def __init__(self, instruction_trigger, triggers, wrong_answer_group=None, streak_rewards=None):
         super().__init__(triggers)
         if instruction_trigger not in self.triggers:
             self.triggers.insert(0, instruction_trigger)
@@ -110,6 +120,16 @@ class InstructionGame(Toy):
         self.wrong_answer_trigger = None
         if wrong_answer_group is not None:
             self.wrong_answer_trigger = TriggerObject("Wrong answer", [wrong_answer_group])
+
+        # Rewards for correct answers in a row. Each reward is wrapped in a
+        # trigger too, like the wrong answer response.
+        self.streak = 0                 # Correct answers in a row so far
+        self.streak_rewards = {}        # Number in a row -> trigger that plays the reward
+        if streak_rewards:
+            for count, group in streak_rewards.items():
+                if not isinstance(count, int) or count < 1:
+                    raise ValueError("streak_rewards: " + repr(count) + " should be a whole number, 1 or more")
+                self.streak_rewards[count] = TriggerObject(str(count) + " in a row", [group])
 
         # If the instructions are chosen randomly, choose the first one randomly too
         if instruction_trigger.random_actions:
@@ -129,7 +149,17 @@ class InstructionGame(Toy):
 
         elif trigger is self.expected_trigger:
             print("the correct trigger was chosen.")
-            self.start_trigger(trigger)
+            self.streak += 1
+            reward = self.streak_rewards.get(self.streak)
+            if reward is None:
+                if self.streak_rewards:
+                    print(self.streak, "correct in a row")
+                self.start_trigger(trigger)
+            else:
+                print(self.streak, "correct in a row - playing the reward")
+                self.start_trigger(reward)          # The reward plays instead of the trigger's own actions
+                if self.streak == max(self.streak_rewards):
+                    self.streak = 0                 # That was the highest reward, so count from 0 again
             self.expected_trigger = self.instruction_trigger
             self.instruction_trigger.advance()          # Next time, give the next instruction
 
@@ -138,6 +168,10 @@ class InstructionGame(Toy):
 
         else:
             print("expected", self.expected_trigger.name, "but", trigger.name, "was activated")
+            if trigger is not self.instruction_trigger:
+                if self.streak > 0 and self.streak_rewards:
+                    print("wrong answer - correct answers in a row back to 0")
+                self.streak = 0                     # A wrong answer ends the run of correct answers
             if trigger is self.instruction_trigger or self.wrong_answer_trigger is None:
                 self.start_trigger(self.instruction_trigger)    # Repeat the instruction
             else:

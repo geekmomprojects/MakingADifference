@@ -170,12 +170,19 @@ the trigger is activated again or another trigger interrupts.
 ### Running the toy (`lib/toy.py`)
 
 - `Toy(triggers)`: the standard toy. Call `toy.run()` to start it.
-- `InstructionGame(instruction_trigger, triggers, wrong_answer_group=None)`: a
+- `InstructionGame(instruction_trigger, triggers, wrong_answer_group=None, streak_rewards=None)`: a
   game. The instruction trigger tells the user which trigger to activate (e.g.
   "Press the red button"). Each of the instruction trigger's action groups
   names its target with `group.set_data("target", trigger)`. A wrong answer
   plays `wrong_answer_group`, or repeats the instruction if there isn't one. See
   `examples/toys/simple_options_example.py`.
+  - `streak_rewards` gives rewards for correct answers in a row. With
+    `streak_rewards={3: action_well_done}`, every 3rd correct answer in a row
+    plays `action_well_done` instead of the trigger's own actions. For more
+    than one reward, give more numbers: `{3: action_well_done, 7: action_amazing}`.
+    The count keeps going towards the next reward and starts again after the
+    highest one. Only a wrong answer resets it. See
+    `examples/toys/options_correct_incorrect_example.py`.
 
 To add your own code to the main loop, call `toy.update()` in your own loop
 instead of `toy.run()`:
