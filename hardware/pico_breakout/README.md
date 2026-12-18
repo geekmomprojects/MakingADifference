@@ -1,6 +1,6 @@
 # Pico breakout board
 
-A carrier board for the Raspberry Pi Pico: JST-XH connectors for the toy's parts, a 4.5–5 V barrel jack, a box header for the RFID add-on board, and headers that bring out every Pico pin. Designed in KiCad 10 (open `PicoBreakout.kicad_pro`). This is version 2; [PIN_PLAN.md](PIN_PLAN.md) explains why each pin is where it is.
+A carrier board for the Raspberry Pi Pico: female headers the Pico plugs into, JST-XH connectors for the toy's parts, a 4.5–5 V barrel jack, a box header for the RFID add-on board, and headers that bring out every Pico pin. Designed in KiCad 10 (open `PicoBreakout.kicad_pro`). This is version 2; [PIN_PLAN.md](PIN_PLAN.md) explains why each pin is where it is.
 
 ![The board, top](PicoBreakoutV2Top.png)
 
@@ -34,7 +34,10 @@ Pin 1 is the square pad. "VIN" is the barrel jack's supply (4.5–5 V), not 3.3 
 | J4_2 | GND, VIN, GP22, GP17 | Ping sensor 2 (echo GP22, trig GP17) | right, near the bottom |
 | J10_1 | 2x5 box header | RFID add-on board | bottom, right of middle |
 | DC1 | barrel jack, 4.5–5 V in | | top right |
-| J3, J4 | 1x20 male headers: every Pico pin, in the Pico's order | | beside the Pico |
+| H1, H2 | 1x20 female headers the Pico plugs into: H1 is Pico pins 1–20, H2 pins 21–40 | Raspberry Pi Pico (with pin headers), USB end at the top | middle |
+| J3, J4 | 1x20 male headers: every Pico pin again, in the Pico's order, for jumper wires | | either side of the Pico |
+
+The Pico needs male pin headers soldered on underneath. Plug it in with its USB connector at the top of the board (the end with the "Making A Difference" title); the pin names printed beside H1 and H2 match the Pico's own.
 
 Some pins are on more than one connector (GP20, GP21 and GP26, and the RFID header's GP10, GP11 and GP14). A toy uses one or the other; see PIN_PLAN.md.
 
@@ -50,7 +53,7 @@ Use 3V3 unless you know the part needs 5 V and is safe with the Pico. A part pow
 ## Ping sensors and RFID readers
 
 - **Ping sensors** plug into the ping breakout board (`hardware/hcsr04_breakout`), which turns the sensor's 5 V echo into 3 V. Connect it to J4_3 or J4_2 with a **straight** 4-pin XH cable (pin 1 to pin 1). Ready-made XH cables come both ways, so check yours with a meter before plugging in a sensor.
-- **RFID readers** (up to 4 RC522 modules) plug into the RFID add-on board (`hardware/mfrc522_add_on`), which connects to J10_1 with a 10-wire ribbon cable.
+- **RFID readers** (up to 4 RC522 modules) connect to the RFID add-on board (`hardware/mfrc522_add_on`), which connects to J10_1 with a 10-wire ribbon cable. Each reader has an 8-pin JST-XH connector (RFID1 to RFID4) whose pins are in the module's order, SDA first, so the cable to the module's pins keeps the same order. The add-on's ME6211 regulator powers the readers with 3.3 V from VIN.
 
 ## Power
 
@@ -70,8 +73,8 @@ JLCPCB makes and assembles the board from the files in `production/`, made by th
 
 - `PicoBreakout.kicad_pro`, `.kicad_sch`, `.kicad_pcb`: the design
 - `PIN_PLAN.md`: which pin each connector uses, and why
-- `libraries/`: footprints the board uses, so the project opens on any computer: the Pico footprint, copied from the TPCWare KiCad-RP-Pico library (CC-BY-SA 4.0, see its license file), and the JST-XH connectors
-- `JLCImport.*`: parts imported from JLCPCB (barrel jack, fuse, resistor, headers)
+- `libraries/`: footprints, so the project opens on any computer: the JST-XH connectors, and the Pico footprint from the first boards (no longer on the board), copied from the TPCWare KiCad-RP-Pico library (CC-BY-SA 4.0, see its license file)
+- `JLCImport.*`: parts imported from JLCPCB (barrel jack, fuse, resistor, the Pico's female headers, the pin headers and the RFID box header)
 - `PicoBreakoutV2Top.png`, `PicoBreakoutV2Bottom.png`: pictures of this board
 - `PicoPinouts.xlsx`: pin planning notes from the first board
 - `fabrication-toolkit-options.json`: settings for the Fabrication Toolkit plugin (makes the JLCPCB order files in `production/`, which isn't saved in git)

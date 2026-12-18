@@ -1390,16 +1390,6 @@
 	)
 	(wire
 		(pts
-			(xy 119.38 91.44) (xy 142.24 91.44)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "2fb2012b-8c71-4ac7-8b55-05f6270c2fd8")
-	)
-	(wire
-		(pts
 			(xy 142.24 99.06) (xy 142.24 100.33)
 		)
 		(stroke
@@ -1407,6 +1397,16 @@
 			(type default)
 		)
 		(uuid "5cfe69fc-99e9-4326-b700-64dd667b6baf")
+	)
+	(wire
+		(pts
+			(xy 110.49 91.44) (xy 142.24 91.44)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "623bc5ce-4300-4039-9ecf-a8f3119fb624")
 	)
 	(wire
 		(pts
@@ -1420,6 +1420,16 @@
 	)
 	(wire
 		(pts
+			(xy 110.49 93.98) (xy 125.73 93.98)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7ebcca55-5d06-4583-b232-80743fcc7619")
+	)
+	(wire
+		(pts
 			(xy 153.67 88.9) (xy 154.94 90.17)
 		)
 		(stroke
@@ -1430,13 +1440,13 @@
 	)
 	(wire
 		(pts
-			(xy 119.38 86.36) (xy 125.73 86.36)
+			(xy 110.49 86.36) (xy 125.73 86.36)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "8c555e7c-e07b-47f8-8b19-529367c20409")
+		(uuid "97d88460-c0a3-4b7d-acf7-98a670ec83c7")
 	)
 	(wire
 		(pts
@@ -1470,26 +1480,6 @@
 	)
 	(wire
 		(pts
-			(xy 119.38 88.9) (xy 153.67 88.9)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "b461449e-c4b6-4ae0-a73e-582c90eefd97")
-	)
-	(wire
-		(pts
-			(xy 119.38 93.98) (xy 125.73 93.98)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "d07c064b-2def-4f27-bdeb-6d518baa850f")
-	)
-	(wire
-		(pts
 			(xy 151.13 87.63) (xy 162.56 87.63)
 		)
 		(stroke
@@ -1497,6 +1487,16 @@
 			(type default)
 		)
 		(uuid "dcf60e25-3d56-4fd9-8688-a71c266f30eb")
+	)
+	(wire
+		(pts
+			(xy 110.49 88.9) (xy 153.67 88.9)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "dda1f276-999a-460e-9fe7-cdc409c75181")
 	)
 	(wire
 		(pts
@@ -2044,7 +2044,7 @@
 	)
 	(symbol
 		(lib_id "Connector:Conn_01x04_Socket")
-		(at 114.3 91.44 180)
+		(at 115.57 88.9 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -2052,30 +2052,31 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(fields_autoplaced yes)
 		(uuid "97498e3b-cfdf-47cf-a9f6-c1793d3a73ad")
 		(property "Reference" "J1"
-			(at 114.935 81.28 0)
+			(at 103.632 80.264 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 		(property "Value" "Conn_01x04_Socket"
-			(at 114.935 83.82 0)
+			(at 103.124 82.804 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
-		(property "Footprint" "Connector_PinSocket_2.54mm:PinSocket_1x04_P2.54mm_Horizontal"
-			(at 114.3 91.44 0)
+		(property "Footprint" "JLCImport:PM254-1-04-W-8_5"
+			(at 115.57 88.9 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2086,7 +2087,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 114.3 91.44 0)
+			(at 115.57 88.9 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2097,7 +2098,18 @@
 			)
 		)
 		(property "Description" "Generic connector, single row, 01x04, script generated"
-			(at 114.3 91.44 0)
+			(at 115.57 88.9 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "lcsc" "C2897386"
+			(at 115.57 88.9 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)

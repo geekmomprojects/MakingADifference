@@ -5,728 +5,6 @@
 	(uuid "84c1da6b-3fe3-43c5-a7dc-16f017af24be")
 	(paper "A4")
 	(lib_symbols
-		(symbol "Connector_Generic:Conn_01x08"
-			(pin_names
-				(offset 1.016)
-				(hide yes)
-			)
-			(exclude_from_sim no)
-			(in_bom yes)
-			(on_board yes)
-			(in_pos_files yes)
-			(duplicate_pin_numbers_are_jumpers no)
-			(property "Reference" "J"
-				(at 0 10.16 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Value" "Conn_01x08"
-				(at 0 -12.7 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Footprint" ""
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Datasheet" ""
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Description" "Generic connector, single row, 01x08, script generated (kicad-library-utils/schlib/autogen/connector/)"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_keywords" "connector"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_fp_filters" "Connector*:*_1x??_*"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(symbol "Conn_01x08_1_1"
-				(rectangle
-					(start -1.27 8.89)
-					(end 1.27 -11.43)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type background)
-					)
-				)
-				(rectangle
-					(start -1.27 7.747)
-					(end 0 7.493)
-					(stroke
-						(width 0.1524)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(rectangle
-					(start -1.27 5.207)
-					(end 0 4.953)
-					(stroke
-						(width 0.1524)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(rectangle
-					(start -1.27 2.667)
-					(end 0 2.413)
-					(stroke
-						(width 0.1524)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(rectangle
-					(start -1.27 0.127)
-					(end 0 -0.127)
-					(stroke
-						(width 0.1524)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(rectangle
-					(start -1.27 -2.413)
-					(end 0 -2.667)
-					(stroke
-						(width 0.1524)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(rectangle
-					(start -1.27 -4.953)
-					(end 0 -5.207)
-					(stroke
-						(width 0.1524)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(rectangle
-					(start -1.27 -7.493)
-					(end 0 -7.747)
-					(stroke
-						(width 0.1524)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(rectangle
-					(start -1.27 -10.033)
-					(end 0 -10.287)
-					(stroke
-						(width 0.1524)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(pin passive line
-					(at -5.08 7.62 0)
-					(length 3.81)
-					(name "Pin_1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at -5.08 5.08 0)
-					(length 3.81)
-					(name "Pin_2"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "2"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at -5.08 2.54 0)
-					(length 3.81)
-					(name "Pin_3"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "3"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at -5.08 0 0)
-					(length 3.81)
-					(name "Pin_4"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "4"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at -5.08 -2.54 0)
-					(length 3.81)
-					(name "Pin_5"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "5"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at -5.08 -5.08 0)
-					(length 3.81)
-					(name "Pin_6"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "6"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at -5.08 -7.62 0)
-					(length 3.81)
-					(name "Pin_7"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "7"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at -5.08 -10.16 0)
-					(length 3.81)
-					(name "Pin_8"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "8"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-			)
-			(embedded_fonts no)
-		)
-		(symbol "Connector_Generic:Conn_02x05_Odd_Even"
-			(pin_names
-				(offset 1.016)
-				(hide yes)
-			)
-			(exclude_from_sim no)
-			(in_bom yes)
-			(on_board yes)
-			(in_pos_files yes)
-			(duplicate_pin_numbers_are_jumpers no)
-			(property "Reference" "J"
-				(at 1.27 7.62 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Value" "Conn_02x05_Odd_Even"
-				(at 1.27 -7.62 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Footprint" ""
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Datasheet" ""
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Description" "Generic connector, double row, 02x05, odd/even pin numbering scheme (row 1 odd numbers, row 2 even numbers), script generated (kicad-library-utils/schlib/autogen/connector/)"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_keywords" "connector"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_fp_filters" "Connector*:*_2x??_*"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(symbol "Conn_02x05_Odd_Even_1_1"
-				(rectangle
-					(start -1.27 6.35)
-					(end 3.81 -6.35)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type background)
-					)
-				)
-				(rectangle
-					(start -1.27 5.207)
-					(end 0 4.953)
-					(stroke
-						(width 0.1524)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(rectangle
-					(start -1.27 2.667)
-					(end 0 2.413)
-					(stroke
-						(width 0.1524)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(rectangle
-					(start -1.27 0.127)
-					(end 0 -0.127)
-					(stroke
-						(width 0.1524)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(rectangle
-					(start -1.27 -2.413)
-					(end 0 -2.667)
-					(stroke
-						(width 0.1524)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(rectangle
-					(start -1.27 -4.953)
-					(end 0 -5.207)
-					(stroke
-						(width 0.1524)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(rectangle
-					(start 3.81 5.207)
-					(end 2.54 4.953)
-					(stroke
-						(width 0.1524)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(rectangle
-					(start 3.81 2.667)
-					(end 2.54 2.413)
-					(stroke
-						(width 0.1524)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(rectangle
-					(start 3.81 0.127)
-					(end 2.54 -0.127)
-					(stroke
-						(width 0.1524)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(rectangle
-					(start 3.81 -2.413)
-					(end 2.54 -2.667)
-					(stroke
-						(width 0.1524)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(rectangle
-					(start 3.81 -4.953)
-					(end 2.54 -5.207)
-					(stroke
-						(width 0.1524)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(pin passive line
-					(at -5.08 5.08 0)
-					(length 3.81)
-					(name "Pin_1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at 7.62 5.08 180)
-					(length 3.81)
-					(name "Pin_2"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "2"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at -5.08 2.54 0)
-					(length 3.81)
-					(name "Pin_3"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "3"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at 7.62 2.54 180)
-					(length 3.81)
-					(name "Pin_4"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "4"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at -5.08 0 0)
-					(length 3.81)
-					(name "Pin_5"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "5"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at 7.62 0 180)
-					(length 3.81)
-					(name "Pin_6"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "6"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at -5.08 -2.54 0)
-					(length 3.81)
-					(name "Pin_7"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "7"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at 7.62 -2.54 180)
-					(length 3.81)
-					(name "Pin_8"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "8"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at -5.08 -5.08 0)
-					(length 3.81)
-					(name "Pin_9"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "9"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at 7.62 -5.08 180)
-					(length 3.81)
-					(name "Pin_10"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "10"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-			)
-			(embedded_fonts no)
-		)
 		(symbol "JLC Capacitors:0603,1uF"
 			(pin_numbers
 				(hide yes)
@@ -1323,14 +601,17 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "PCM_JLCPCB-Power:LDO, 3.3V, 1A"
+		(symbol "JLCImport:B8B-XH-A_LF_SN"
+			(pin_names
+				(offset 1.016)
+			)
 			(exclude_from_sim no)
 			(in_bom yes)
 			(on_board yes)
 			(in_pos_files yes)
 			(duplicate_pin_numbers_are_jumpers no)
-			(property "Reference" "U"
-				(at 0 8.89 0)
+			(property "Reference" "CN"
+				(at 0 13.43 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(effects
@@ -1339,8 +620,8 @@
 					)
 				)
 			)
-			(property "Value" "AMS1117"
-				(at 0 6.35 0)
+			(property "Value" "B8B-XH-A_LF_SN"
+				(at 0 -13.43 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(effects
@@ -1349,31 +630,7 @@
 					)
 				)
 			)
-			(property "Footprint" "PCM_JLCPCB:SOT-223-3_L6.5-W3.4-P2.30-LS7.0-BR"
-				(at 0 -10.16 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-						(italic yes)
-					)
-				)
-			)
-			(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2410121508_Advanced-Monolithic-Systems-AMS1117-3-3_C6186.pdf"
-				(at -2.286 0.127 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(justify left)
-				)
-			)
-			(property "Description" "72dB@(120Hz) 1A Fixed 3.3V Positive electrode SOT-223 Voltage Regulators - Linear, Low Drop Out (LDO) Regulators ROHS"
+			(property "Footprint" "JLCImport:B8B-XH-A_LF_SN"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -1384,7 +641,7 @@
 					)
 				)
 			)
-			(property "LCSC" "C6186"
+			(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_JST-B8B-XH-A-LF-SN_C157972.pdf"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -1395,7 +652,7 @@
 					)
 				)
 			)
-			(property "Stock" "1270542"
+			(property "Description" "-25℃~+85℃ 1 1x8P 2.5mm 22.4mm 250V 3A 5.75mm 7mm 8 8P Brass K Pin PA66 Through Hole Tin UL94V-0 White XH 插件,P=2.5mm Wire To Board Connector ROHS"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -1406,7 +663,7 @@
 					)
 				)
 			)
-			(property "Price" "0.169USD"
+			(property "LCSC" "C157972"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -1417,7 +674,7 @@
 					)
 				)
 			)
-			(property "Process" "SMT"
+			(property "Manufacturer" "JST"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -1428,7 +685,7 @@
 					)
 				)
 			)
-			(property "Minimum Qty" "2"
+			(property "Manufacturer Part" "B8B-XH-A(LF)(SN)"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -1439,7 +696,7 @@
 					)
 				)
 			)
-			(property "Attrition Qty" "0"
+			(property "ki_keywords" "B8B-XH-A(LF)(SN) C157972 CONN-TH_B8B-XH-A-LF-SN JST"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -1450,214 +707,340 @@
 					)
 				)
 			)
-			(property "Class" "Basic Component"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Category" "Power Management ICs,Linear Voltage Regulators (LDO)"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Manufacturer" "Advanced Monolithic Systems"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Part" "AMS1117-3.3"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Number Of Outputs" "1"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Output Voltage" "3.3V"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Dropout Voltage" "1.3V@(800mA)"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Output Current" "1A"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Output Type" "Fixed"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Output Polarity" "Positive electrode"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Power Supply Rejection Ratio (Psrr)" "72dB@(120Hz)"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Feature" "Overcurrent Protection(OCP);Thermal Protection(TSD)"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_keywords" "C6186"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(symbol "LDO, 3.3V, 1A_0_1"
-				(rectangle
-					(start -5.08 5.08)
-					(end 5.08 -2.54)
+			(symbol "B8B-XH-A_LF_SN_0_1"
+				(circle
+					(center -2.54 10.16)
+					(radius 0.381)
 					(stroke
-						(width 0)
-						(type default)
+						(width 0.254)
+						(type solid)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(polyline
+					(pts
+						(xy 5.842 -11.43) (xy 5.9411 -11.4202) (xy 6.0364 -11.3913) (xy 6.1242 -11.3444) (xy 6.2012 -11.2812)
+						(xy 6.2644 -11.2042) (xy 6.3113 -11.1164) (xy 6.3402 -11.0211) (xy 6.35 -10.922) (xy 6.3402 11.0211)
+						(xy 6.3113 11.1164) (xy 6.2644 11.2042) (xy 6.2012 11.2812) (xy 6.1242 11.3444) (xy 6.0364 11.3913)
+						(xy 5.9411 11.4202) (xy 5.842 11.43) (xy -3.4011 11.4202) (xy -3.4964 11.3913) (xy -3.5842 11.3444)
+						(xy -3.6612 11.2812) (xy -3.7244 11.2042) (xy -3.7713 11.1164) (xy -3.8002 11.0211) (xy -3.81 10.922)
+						(xy -3.8002 -11.0211) (xy -3.7713 -11.1164) (xy -3.7244 -11.2042) (xy -3.6612 -11.2812) (xy -3.5842 -11.3444)
+						(xy -3.4964 -11.3913) (xy -3.4011 -11.4202) (xy -3.302 -11.43) (xy 5.842 -11.43)
+					)
+					(stroke
+						(width 0.254)
+						(type solid)
 					)
 					(fill
 						(type background)
 					)
 				)
 				(pin unspecified line
-					(at 0 -5.08 90)
+					(at -6.35 8.89 0)
 					(length 2.54)
-					(name "GND"
+					(name "1"
 						(effects
 							(font
-								(size 1 1)
+								(size 1.27 1.27)
 							)
 						)
 					)
 					(number "1"
 						(effects
 							(font
-								(size 1 1)
+								(size 1.27 1.27)
 							)
 						)
 					)
 				)
 				(pin unspecified line
-					(at 7.62 2.54 180)
+					(at -6.35 6.35 0)
 					(length 2.54)
-					(name "VOUT"
+					(name "2"
 						(effects
 							(font
-								(size 1 1)
-							)
-						)
-					)
-					(number "4"
-						(effects
-							(font
-								(size 1 1)
-							)
-						)
-					)
-				)
-			)
-			(symbol "LDO, 3.3V, 1A_1_1"
-				(pin unspecified line
-					(at 7.62 2.54 180)
-					(length 2.54)
-					(hide yes)
-					(name "VOUT"
-						(effects
-							(font
-								(size 1 1)
+								(size 1.27 1.27)
 							)
 						)
 					)
 					(number "2"
 						(effects
 							(font
-								(size 1 1)
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin unspecified line
+					(at -6.35 3.81 0)
+					(length 2.54)
+					(name "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin unspecified line
+					(at -6.35 1.27 0)
+					(length 2.54)
+					(name "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin unspecified line
+					(at -6.35 -1.27 0)
+					(length 2.54)
+					(name "5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin unspecified line
+					(at -6.35 -3.81 0)
+					(length 2.54)
+					(name "6"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "6"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin unspecified line
+					(at -6.35 -6.35 0)
+					(length 2.54)
+					(name "7"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "7"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin unspecified line
+					(at -6.35 -8.89 0)
+					(length 2.54)
+					(name "8"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "8"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "JLCImport:HDR-IDC-2_54-2X5P"
+			(pin_names
+				(offset 1.016)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "P"
+				(at 0 9.62 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "HDR-IDC-2_54-2X5P"
+				(at 0 -9.62 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" "JLCImport:HDR-IDC-2_54-2X5P"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_1810281612_BOOMELE-Boom-Precision-Elec-2-54-2-5P_C5665.pdf"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "-55℃~+105℃ 1A 2 2.54mm 2.54mm 2x5P 5 Black Brass Gold IDC Header Through Hole 插件,P=2.54mm IDC Connectors ROHS"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "LCSC" "C5665"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Manufacturer" "BOOMELE(Boom Precision Elec)"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Manufacturer Part" "2.54-2*5P简牛"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "2.54-2*5P简牛 BOOMELE(Boom Precision Elec) C5665 IDC-TH_10P-P2.54_C5665"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "HDR-IDC-2_54-2X5P_0_1"
+				(polyline
+					(pts
+						(xy 4.572 -7.62) (xy 4.6711 -7.6102) (xy 4.7664 -7.5813) (xy 4.8542 -7.5344) (xy 4.9312 -7.4712)
+						(xy 4.9944 -7.3942) (xy 5.0413 -7.3064) (xy 5.0702 -7.2111) (xy 5.08 -7.112) (xy 5.0702 7.2111)
+						(xy 5.0413 7.3064) (xy 4.9944 7.3942) (xy 4.9312 7.4712) (xy 4.8542 7.5344) (xy 4.7664 7.5813)
+						(xy 4.6711 7.6102) (xy 4.572 7.62) (xy -4.6711 7.6102) (xy -4.7664 7.5813) (xy -4.8542 7.5344)
+						(xy -4.9312 7.4712) (xy -4.9944 7.3942) (xy -5.0413 7.3064) (xy -5.0702 7.2111) (xy -5.08 7.112)
+						(xy -5.0702 -7.2111) (xy -5.0413 -7.3064) (xy -4.9944 -7.3942) (xy -4.9312 -7.4712) (xy -4.8542 -7.5344)
+						(xy -4.7664 -7.5813) (xy -4.6711 -7.6102) (xy -4.572 -7.62) (xy 4.572 -7.62)
+					)
+					(stroke
+						(width 0.254)
+						(type solid)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(pin unspecified line
+					(at -7.62 5.08 0)
+					(length 2.54)
+					(name "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin unspecified line
+					(at 7.62 5.08 180)
+					(length 2.54)
+					(name "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
 							)
 						)
 					)
@@ -1665,17 +1048,383 @@
 				(pin unspecified line
 					(at -7.62 2.54 0)
 					(length 2.54)
-					(name "VIN"
+					(name "3"
 						(effects
 							(font
-								(size 1 1)
+								(size 1.27 1.27)
 							)
 						)
 					)
 					(number "3"
 						(effects
 							(font
-								(size 1 1)
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin unspecified line
+					(at 7.62 2.54 180)
+					(length 2.54)
+					(name "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin unspecified line
+					(at -7.62 0 0)
+					(length 2.54)
+					(name "5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin unspecified line
+					(at 7.62 0 180)
+					(length 2.54)
+					(name "6"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "6"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin unspecified line
+					(at -7.62 -2.54 0)
+					(length 2.54)
+					(name "7"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "7"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin unspecified line
+					(at 7.62 -2.54 180)
+					(length 2.54)
+					(name "8"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "8"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin unspecified line
+					(at -7.62 -5.08 0)
+					(length 2.54)
+					(name "9"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "9"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin unspecified line
+					(at 7.62 -5.08 180)
+					(length 2.54)
+					(name "10"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "10"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "JLCImport:ME6211C33M5G-N"
+			(pin_names
+				(offset 1.016)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "LDO"
+				(at 0 7.588 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "ME6211C33M5G-N"
+				(at 0 -7.588 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" "JLCImport:ME6211C33M5G-N"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_1811131510_MICRONE-Nanjing-Micro-One-Elec-ME6211C33M5G-N_C82942.pdf"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "-40℃~+150℃ 1 120mV@(100mA) 3.3V 500mA 50uVrms 60uA 6V 70dB@(1kHz) Fixed Over Current Protection、Enable、Short Circuit Protection Positive SOT-23-5 Voltage Regulators - Linear, Low Drop Out (LDO) Regulators ROHS"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "LCSC" "C82942"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Manufacturer" "MICRONE(Nanjing Micro One Elec)"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Manufacturer Part" "ME6211C33M5G-N"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "C82942 ME6211C33M5G-N MICRONE(Nanjing Micro One Elec) SOT-23-5_L3.0-W1.7-P0.95-LS2.8-BL"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "ME6211C33M5G-N_0_1"
+				(circle
+					(center -8.89 4.318)
+					(radius 0.381)
+					(stroke
+						(width 0.254)
+						(type solid)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(circle
+					(center -8.89 4.318)
+					(radius 0.381)
+					(stroke
+						(width 0.254)
+						(type solid)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(polyline
+					(pts
+						(xy 9.652 -5.588) (xy 9.7511 -5.5782) (xy 9.8464 -5.5493) (xy 9.9342 -5.5024) (xy 10.0112 -5.4392)
+						(xy 10.0744 -5.3622) (xy 10.1213 -5.2744) (xy 10.1502 -5.1791) (xy 10.16 -5.08) (xy 10.1502 5.1791)
+						(xy 10.1213 5.2744) (xy 10.0744 5.3622) (xy 10.0112 5.4392) (xy 9.9342 5.5024) (xy 9.8464 5.5493)
+						(xy 9.7511 5.5782) (xy 9.652 5.588) (xy -9.7511 5.5782) (xy -9.8464 5.5493) (xy -9.9342 5.5024)
+						(xy -10.0112 5.4392) (xy -10.0744 5.3622) (xy -10.1213 5.2744) (xy -10.1502 5.1791) (xy -10.16 5.08)
+						(xy -10.1502 -5.1791) (xy -10.1213 -5.2744) (xy -10.0744 -5.3622) (xy -10.0112 -5.4392) (xy -9.9342 -5.5024)
+						(xy -9.8464 -5.5493) (xy -9.7511 -5.5782) (xy -9.652 -5.588) (xy 9.652 -5.588)
+					)
+					(stroke
+						(width 0.254)
+						(type solid)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(pin unspecified line
+					(at -12.7 2.54 0)
+					(length 2.54)
+					(name "VIN"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin unspecified line
+					(at -12.7 0 0)
+					(length 2.54)
+					(name "VSS"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin unspecified line
+					(at -12.7 -2.54 0)
+					(length 2.54)
+					(name "CE"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin unspecified line
+					(at 12.7 -2.54 180)
+					(length 2.54)
+					(name "NC"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin unspecified line
+					(at 12.7 2.54 180)
+					(length 2.54)
+					(name "VOUT"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 1.27 1.27)
 							)
 						)
 					)
@@ -2075,64 +1824,58 @@
 		)
 	)
 	(junction
-		(at 208.28 55.88)
+		(at 191.77 100.33)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "0093f6a5-7e64-4e6c-947b-910ae6e21e77")
-	)
-	(junction
-		(at 193.04 48.26)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "042bfc0f-69be-426a-894c-9bc111b06f04")
-	)
-	(junction
-		(at 226.06 58.42)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "0b41f48c-1e55-4d59-99b0-97ae4db1bc3e")
-	)
-	(junction
-		(at 208.28 60.96)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "1eaaf5df-7dfc-4857-935e-2f2cc08e47bd")
-	)
-	(junction
-		(at 200.66 80.01)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "20e2a971-8a2a-4968-97ca-774ea158bba9")
-	)
-	(junction
-		(at 189.23 90.17)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "2f02f9b0-8ddc-46fb-a6f4-68323401d60d")
-	)
-	(junction
-		(at 208.28 58.42)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "376fc821-c478-4f38-844c-23b53e418b1b")
+		(uuid "005e15eb-bb1e-4cf9-af57-4c114f38dbc7")
 	)
 	(junction
 		(at 193.04 58.42)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "49645e7c-21d1-48bc-afc4-c147c1515c41")
+		(uuid "03a742b0-1959-4ec6-a747-a068208284c7")
 	)
 	(junction
 		(at 208.28 50.8)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "500d0749-fba0-4175-98da-aba200089b37")
+		(uuid "05377152-8f87-4696-8a41-5385af17f0c1")
+	)
+	(junction
+		(at 208.28 55.88)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "40690e08-0230-4e83-8c8e-1ba48a16070f")
 	)
 	(junction
 		(at 193.04 60.96)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "57466d92-9e9a-4d9b-891b-d6317322d46c")
+		(uuid "41d9ce27-97f8-44de-a513-2bd6d814816c")
+	)
+	(junction
+		(at 226.06 45.72)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "53f1b7cf-ccaf-487f-8e58-65be725a3e2d")
+	)
+	(junction
+		(at 208.28 45.72)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "549de2ce-159c-45bf-8b21-8f687737a6ea")
+	)
+	(junction
+		(at 208.28 58.42)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "5cce88ab-6dc0-4474-8738-b84e17016fef")
+	)
+	(junction
+		(at 193.04 50.8)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "6b3be3c2-4688-413e-bcb2-f1491fee3dd8")
 	)
 	(junction
 		(at 180.4786 55.88)
@@ -2141,80 +1884,102 @@
 		(uuid "6f9499e3-5625-4b13-8646-410cb93fc929")
 	)
 	(junction
-		(at 176.53 80.01)
+		(at 208.28 48.26)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "7174ab2f-343c-462d-9cdb-8893f032451e")
-	)
-	(junction
-		(at 193.04 50.8)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "83ae9bd3-8fdc-4e97-84fe-cb1d42124336")
+		(uuid "82263cd6-38e0-413b-810d-d89b394b6d80")
 	)
 	(junction
 		(at 193.04 55.88)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "8a873d6c-12fb-4e3f-b5d6-ffba7b9db0b9")
-	)
-	(junction
-		(at 226.06 45.72)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "9711589c-82fa-4d4c-93a2-1c849be0808a")
-	)
-	(junction
-		(at 226.06 55.88)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "9d6cfff0-9bc5-45ac-8059-fd1037e7caa9")
-	)
-	(junction
-		(at 226.06 48.26)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "aac8780d-3ee1-49da-bc54-55394e59744a")
-	)
-	(junction
-		(at 193.04 45.72)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "c0453191-e54c-4a46-88ea-6a9c26bacd98")
-	)
-	(junction
-		(at 208.28 48.26)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "c14df922-544d-4779-9428-73f5565b2f85")
-	)
-	(junction
-		(at 226.06 50.8)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "c9d93b28-50b3-4dfc-a80d-3587563d84b3")
-	)
-	(junction
-		(at 208.28 45.72)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "d33b5e16-544e-43f2-a1b1-8dbf99db7dd1")
+		(uuid "854033e3-b430-4584-8020-7f517a76f002")
 	)
 	(junction
 		(at 226.06 60.96)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "ee1854c8-d255-4a26-90f1-35b3e037ed6d")
+		(uuid "872a3f8c-84a8-4ebd-b6d4-02bdecac0ff6")
+	)
+	(junction
+		(at 228.6 101.6)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "96e55526-e10e-42d4-ac1b-39a6f1602192")
+	)
+	(junction
+		(at 198.12 100.33)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "a7a72f56-b4fb-4986-9369-a708a7f1bdcd")
+	)
+	(junction
+		(at 226.06 48.26)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "a8da293f-b4e4-44cd-b98c-b0b4abd22606")
+	)
+	(junction
+		(at 193.04 45.72)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "a9d0a37b-21c2-4c7e-9926-92b3f9ac9b66")
+	)
+	(junction
+		(at 193.04 107.95)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "ac590076-909d-4654-b801-f2d479e4347e")
+	)
+	(junction
+		(at 226.06 55.88)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "b3abc777-64e5-4edc-8377-934155eca93b")
+	)
+	(junction
+		(at 208.28 60.96)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "c1c53909-1537-4bed-91c3-3a3853b1b260")
+	)
+	(junction
+		(at 226.06 50.8)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "c901cdd0-eabe-4650-9878-2d496a91b2ce")
+	)
+	(junction
+		(at 226.06 58.42)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "c929cd8d-a502-4db3-8aab-d8036e7f41ef")
+	)
+	(junction
+		(at 193.04 48.26)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "f7f3bab8-bf0f-47e8-af34-bc10a29bbf31")
 	)
 	(wire
 		(pts
-			(xy 208.28 58.42) (xy 226.06 58.42)
+			(xy 226.06 60.96) (xy 245.11 60.96)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "00cb4a62-fa69-4e17-841f-390bc0e430ef")
+		(uuid "01650196-5fcf-4a80-9c8e-aab6141a047d")
+	)
+	(wire
+		(pts
+			(xy 193.04 48.26) (xy 208.28 48.26)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "051a3779-c651-4c90-a906-fe728257e41c")
 	)
 	(wire
 		(pts
@@ -2228,6 +1993,26 @@
 	)
 	(wire
 		(pts
+			(xy 237.49 102.87) (xy 229.87 102.87)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0749b2af-8b53-4c4b-8203-949906df950c")
+	)
+	(wire
+		(pts
+			(xy 228.6 99.06) (xy 228.6 101.6)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "09978b97-d1ae-42b9-918b-2d22da7d661f")
+	)
+	(wire
+		(pts
 			(xy 138.43 31.75) (xy 148.59 31.75)
 		)
 		(stroke
@@ -2235,16 +2020,6 @@
 			(type default)
 		)
 		(uuid "09ce13d3-51b6-4982-b27d-f8e028a7559e")
-	)
-	(wire
-		(pts
-			(xy 189.23 90.17) (xy 189.23 91.44)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "0b0fef8a-0003-4abd-b8f6-70d02b6d441d")
 	)
 	(wire
 		(pts
@@ -2258,23 +2033,53 @@
 	)
 	(wire
 		(pts
-			(xy 208.28 55.88) (xy 226.06 55.88)
+			(xy 228.6 101.6) (xy 227.33 102.87)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "1761e8e7-85cf-4fb8-a8c2-d7bf60a752ac")
+		(uuid "1162e3ba-5d7a-4292-8605-16b3da32f4c2")
 	)
 	(wire
 		(pts
-			(xy 193.04 55.88) (xy 208.28 55.88)
+			(xy 237.49 110.49) (xy 237.49 114.3)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "1ca40a4b-74a7-4642-882f-cf17676c2879")
+		(uuid "19e94473-0c8b-4622-92d7-2628cfc470a8")
+	)
+	(wire
+		(pts
+			(xy 193.04 60.96) (xy 208.28 60.96)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1a36d04c-f5b0-49a5-a40e-fcecc86cd06e")
+	)
+	(wire
+		(pts
+			(xy 191.77 99.06) (xy 191.77 100.33)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1e13ea04-742b-4f53-9dca-f52bce6354c5")
+	)
+	(wire
+		(pts
+			(xy 229.87 102.87) (xy 228.6 101.6)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "27e5c19a-98f5-4588-9779-aff48a20906f")
 	)
 	(wire
 		(pts
@@ -2288,23 +2093,43 @@
 	)
 	(wire
 		(pts
-			(xy 208.28 45.72) (xy 226.06 45.72)
+			(xy 163.83 34.29) (xy 167.64 34.29)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "33a5aca4-ac72-4f1f-8420-5020d3d2d1f7")
+		(uuid "2ed5e360-825d-4750-96b6-8d62854e7f3b")
 	)
 	(wire
 		(pts
-			(xy 176.53 80.01) (xy 181.61 80.01)
+			(xy 208.28 50.8) (xy 226.06 50.8)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "47804d9a-a023-4979-b97c-5d280dbc5e9e")
+		(uuid "2fff07a2-1940-4537-8767-5106bf2b51be")
+	)
+	(wire
+		(pts
+			(xy 208.28 48.26) (xy 226.06 48.26)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "31a0f08a-25d4-4852-9774-cee18265dd32")
+	)
+	(wire
+		(pts
+			(xy 163.83 31.75) (xy 181.61 31.75)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "32197245-f986-47e6-815f-95e1d689d5ad")
 	)
 	(wire
 		(pts
@@ -2328,16 +2153,6 @@
 	)
 	(wire
 		(pts
-			(xy 208.28 48.26) (xy 226.06 48.26)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "4df93ec0-2e3e-4d01-96cb-f3b9e3f1ade1")
-	)
-	(wire
-		(pts
 			(xy 181.61 45.72) (xy 193.04 45.72)
 		)
 		(stroke
@@ -2348,23 +2163,23 @@
 	)
 	(wire
 		(pts
-			(xy 161.29 31.75) (xy 181.61 31.75)
+			(xy 198.12 100.33) (xy 201.93 100.33)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "55e82796-e100-4aac-83e0-9f1f3f20bbc6")
+		(uuid "58f0e53c-e3f8-40c5-b23e-96322fd3e4c2")
 	)
 	(wire
 		(pts
-			(xy 193.04 58.42) (xy 208.28 58.42)
+			(xy 226.06 45.72) (xy 245.11 45.72)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "58960c50-8e8c-4f17-8ed1-b448cd88f066")
+		(uuid "5c67c9f1-74fc-411f-84ea-c41ffc87f5f0")
 	)
 	(wire
 		(pts
@@ -2378,16 +2193,6 @@
 	)
 	(wire
 		(pts
-			(xy 193.04 60.96) (xy 208.28 60.96)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "5f241800-eea1-4c72-b12a-fbcaf495e560")
-	)
-	(wire
-		(pts
 			(xy 179.07 55.88) (xy 180.4786 55.88)
 		)
 		(stroke
@@ -2398,43 +2203,23 @@
 	)
 	(wire
 		(pts
-			(xy 208.28 60.96) (xy 226.06 60.96)
+			(xy 208.28 58.42) (xy 226.06 58.42)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "6138b845-269c-44c7-b889-cdbd8abff50d")
+		(uuid "622f1075-3585-4da5-ac43-e56c8eb91d81")
 	)
 	(wire
 		(pts
-			(xy 176.53 90.17) (xy 189.23 90.17)
+			(xy 226.06 55.88) (xy 245.11 55.88)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "68ee80c1-cdbb-420d-ae44-e1e2cd0cef90")
-	)
-	(wire
-		(pts
-			(xy 208.28 50.8) (xy 226.06 50.8)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "6a8b0572-2545-4e3e-bc85-d3825dd170b3")
-	)
-	(wire
-		(pts
-			(xy 226.06 60.96) (xy 245.11 60.96)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "761a7383-99d8-4a08-a99f-506b7e1dcccd")
+		(uuid "728c72bb-1be3-44bf-823c-39ebc5b9a744")
 	)
 	(wire
 		(pts
@@ -2468,33 +2253,13 @@
 	)
 	(wire
 		(pts
-			(xy 165.1 24.13) (xy 161.29 24.13)
+			(xy 191.77 100.33) (xy 198.12 100.33)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "83091fd9-fea4-44da-94d7-c9aba113f6e0")
-	)
-	(wire
-		(pts
-			(xy 193.04 48.26) (xy 208.28 48.26)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "8422cb2a-9ff5-45e6-843d-8c35f97a0aaa")
-	)
-	(wire
-		(pts
-			(xy 200.66 82.55) (xy 200.66 80.01)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "8abee486-b4e0-490d-9ac6-75c86d70c118")
+		(uuid "8393f139-b819-4006-95ea-b71be078e75e")
 	)
 	(wire
 		(pts
@@ -2508,16 +2273,6 @@
 	)
 	(wire
 		(pts
-			(xy 165.1 34.29) (xy 161.29 34.29)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "94472433-4d8a-447a-add5-9d6dc6e3480c")
-	)
-	(wire
-		(pts
 			(xy 180.34 60.96) (xy 193.04 60.96)
 		)
 		(stroke
@@ -2528,13 +2283,13 @@
 	)
 	(wire
 		(pts
-			(xy 226.06 45.72) (xy 245.11 45.72)
+			(xy 226.06 50.8) (xy 245.11 50.8)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "a099286f-1932-4305-9521-a545d3d1391c")
+		(uuid "971059ba-925c-4999-8038-ced5dcaf620f")
 	)
 	(wire
 		(pts
@@ -2544,27 +2299,57 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "a4990edc-50e2-4e13-886e-162a0727bd48")
+		(uuid "97cc53ca-969b-4f6b-829f-72a7ece7bfb6")
 	)
 	(wire
 		(pts
-			(xy 189.23 90.17) (xy 200.66 90.17)
+			(xy 180.34 100.33) (xy 191.77 100.33)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "ab0a7915-c712-48ee-8a28-720fd34cc242")
+		(uuid "9a9cbbbc-3913-4313-8111-174530f5a6fb")
 	)
 	(wire
 		(pts
-			(xy 226.06 50.8) (xy 245.11 50.8)
+			(xy 193.04 50.8) (xy 208.28 50.8)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "ad260666-af5d-469b-85c5-b2874528b4a5")
+		(uuid "a0f15f82-e1e7-4477-bab1-79f7f1d06351")
+	)
+	(wire
+		(pts
+			(xy 163.83 24.13) (xy 167.64 24.13)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a2b308d7-8706-49fc-aca0-604ab873846c")
+	)
+	(wire
+		(pts
+			(xy 208.28 45.72) (xy 226.06 45.72)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a75f96ed-ab3e-4e23-a737-22a41694de07")
+	)
+	(wire
+		(pts
+			(xy 226.06 58.42) (xy 245.11 58.42)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ac420019-fd81-4681-8098-656e470c7a88")
 	)
 	(wire
 		(pts
@@ -2578,23 +2363,23 @@
 	)
 	(wire
 		(pts
-			(xy 196.85 80.01) (xy 200.66 80.01)
+			(xy 208.28 60.96) (xy 226.06 60.96)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "bc692f69-2a90-4538-9ea3-b998f219e9d5")
+		(uuid "bdcc0766-d2c6-4a92-b960-7287ee104074")
 	)
 	(wire
 		(pts
-			(xy 226.06 58.42) (xy 245.11 58.42)
+			(xy 201.93 100.33) (xy 201.93 102.87)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "bde6609b-837a-4eac-a3bd-2e127bb6362a")
+		(uuid "c17fa39e-b396-47ee-bc24-ae04531937f1")
 	)
 	(wire
 		(pts
@@ -2618,23 +2403,13 @@
 	)
 	(wire
 		(pts
-			(xy 226.06 55.88) (xy 245.11 55.88)
+			(xy 163.83 26.67) (xy 167.64 26.67)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "c5a85784-af61-4b2b-9326-df5df7b308fe")
-	)
-	(wire
-		(pts
-			(xy 176.53 80.01) (xy 176.53 82.55)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "cba14f5d-ee63-47e0-b750-bc376a4beb54")
+		(uuid "c5f28623-b645-4d3f-8ad4-facfe5f68402")
 	)
 	(wire
 		(pts
@@ -2648,17 +2423,37 @@
 	)
 	(wire
 		(pts
-			(xy 165.1 26.67) (xy 161.29 26.67)
+			(xy 193.04 105.41) (xy 201.93 105.41)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "e2768e67-4db2-4503-9cad-15570225df7b")
+		(uuid "d2301f16-ca3b-4a02-bed4-bdb51ee61783")
 	)
 	(wire
 		(pts
-			(xy 161.29 29.21) (xy 177.8 29.21)
+			(xy 198.12 107.95) (xy 201.93 107.95)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d4a60956-2c40-4377-bbe1-25fd98bede6f")
+	)
+	(wire
+		(pts
+			(xy 180.34 107.95) (xy 193.04 107.95)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "dce595b0-c463-4c6b-8e0c-846b794e99f4")
+	)
+	(wire
+		(pts
+			(xy 163.83 29.21) (xy 177.8 29.21)
 		)
 		(stroke
 			(width 0)
@@ -2668,13 +2463,33 @@
 	)
 	(wire
 		(pts
-			(xy 189.23 87.63) (xy 189.23 90.17)
+			(xy 193.04 58.42) (xy 208.28 58.42)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "e971133f-847d-4c81-9395-18633b195df8")
+		(uuid "e53bb903-810c-4ef7-910b-69008af969a3")
+	)
+	(wire
+		(pts
+			(xy 193.04 105.41) (xy 193.04 107.95)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e6b52c38-64c2-4d34-8f04-4cb4af7925c4")
+	)
+	(wire
+		(pts
+			(xy 193.04 55.88) (xy 208.28 55.88)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e97e1509-fd21-44b8-9bb2-7c95ab1963ae")
 	)
 	(wire
 		(pts
@@ -2688,13 +2503,13 @@
 	)
 	(wire
 		(pts
-			(xy 193.04 50.8) (xy 208.28 50.8)
+			(xy 226.06 48.26) (xy 245.11 48.26)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "ee8baf7b-5920-47e2-8bcc-dc7e8c6801d8")
+		(uuid "f1ed40c6-0d4c-4ac4-ae80-a21f587644c2")
 	)
 	(wire
 		(pts
@@ -2708,13 +2523,23 @@
 	)
 	(wire
 		(pts
-			(xy 226.06 48.26) (xy 245.11 48.26)
+			(xy 198.12 100.33) (xy 198.12 107.95)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "fc8eef38-bef7-48e2-b3e6-6912885e5940")
+		(uuid "fce1fbcd-8d32-4501-a6de-ec61eb2504b2")
+	)
+	(wire
+		(pts
+			(xy 208.28 55.88) (xy 226.06 55.88)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "fe47b86e-8c33-49c7-8ea1-3bb4cfbcbc26")
 	)
 	(label "GP19"
 		(at 148.59 31.75 180)
@@ -2767,7 +2592,7 @@
 		(uuid "3f49cf9f-1823-477b-9fb1-bef929285a4f")
 	)
 	(label "GP16"
-		(at 165.1 29.21 180)
+		(at 166.37 29.21 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2777,7 +2602,7 @@
 		(uuid "493d78c8-868d-44d8-bb7b-336a7e431405")
 	)
 	(label "GP20"
-		(at 165.1 24.13 180)
+		(at 167.64 24.13 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2857,7 +2682,7 @@
 		(uuid "d43b1392-de63-49d0-a13e-22d94505ff13")
 	)
 	(label "GP10"
-		(at 165.1 26.67 180)
+		(at 166.37 26.67 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2887,7 +2712,7 @@
 		(uuid "ea4164da-9f81-4aac-a9c2-c4f83e245b28")
 	)
 	(label "GP18"
-		(at 165.1 31.75 180)
+		(at 167.64 31.75 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2898,7 +2723,7 @@
 	)
 	(symbol
 		(lib_id "JLC Capacitors:0805,10uF")
-		(at 200.66 86.36 0)
+		(at 237.49 106.68 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -2909,7 +2734,7 @@
 		(fields_autoplaced yes)
 		(uuid "0731526c-5ef1-452d-a25f-968ff17a64e2")
 		(property "Reference" "C2"
-			(at 203.2 83.8199 0)
+			(at 240.03 104.1399 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -2920,7 +2745,7 @@
 			)
 		)
 		(property "Value" "10uF"
-			(at 203.2 86.36 0)
+			(at 240.03 106.68 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -2931,7 +2756,7 @@
 			)
 		)
 		(property "Footprint" "PCM_JLCPCB:C_0805"
-			(at 198.882 86.36 90)
+			(at 235.712 106.68 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2942,7 +2767,7 @@
 			)
 		)
 		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Samsung-Electro-Mechanics-CL21A106KAYNNNE_C15850.pdf"
-			(at 200.66 86.36 0)
+			(at 237.49 106.68 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2953,7 +2778,7 @@
 			)
 		)
 		(property "Description" "25V 10uF X5R ±10% 0805 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
-			(at 200.66 86.36 0)
+			(at 237.49 106.68 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2964,7 +2789,7 @@
 			)
 		)
 		(property "LCSC" "C15850"
-			(at 200.66 86.36 0)
+			(at 237.49 106.68 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2975,7 +2800,7 @@
 			)
 		)
 		(property "Stock" "6525809"
-			(at 200.66 86.36 0)
+			(at 237.49 106.68 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2986,7 +2811,7 @@
 			)
 		)
 		(property "Price" "0.014USD"
-			(at 200.66 86.36 0)
+			(at 237.49 106.68 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2997,7 +2822,7 @@
 			)
 		)
 		(property "Process" "SMT"
-			(at 200.66 86.36 0)
+			(at 237.49 106.68 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3008,7 +2833,7 @@
 			)
 		)
 		(property "Minimum Qty" "20"
-			(at 200.66 86.36 0)
+			(at 237.49 106.68 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3019,7 +2844,7 @@
 			)
 		)
 		(property "Attrition Qty" "10"
-			(at 200.66 86.36 0)
+			(at 237.49 106.68 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3030,7 +2855,7 @@
 			)
 		)
 		(property "Class" "Basic Component"
-			(at 200.66 86.36 0)
+			(at 237.49 106.68 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3041,7 +2866,7 @@
 			)
 		)
 		(property "Category" "Capacitors,Multilayer Ceramic Capacitors MLCC - SMD/SMT"
-			(at 200.66 86.36 0)
+			(at 237.49 106.68 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3052,7 +2877,7 @@
 			)
 		)
 		(property "Manufacturer" "Samsung Electro-Mechanics"
-			(at 200.66 86.36 0)
+			(at 237.49 106.68 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3063,7 +2888,7 @@
 			)
 		)
 		(property "Part" "CL21A106KAYNNNE"
-			(at 200.66 86.36 0)
+			(at 237.49 106.68 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3074,7 +2899,7 @@
 			)
 		)
 		(property "Voltage Rated" "25V"
-			(at 203.2 88.9 0)
+			(at 240.03 109.22 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -3085,7 +2910,7 @@
 			)
 		)
 		(property "Tolerance" "±10%"
-			(at 200.66 86.36 0)
+			(at 237.49 106.68 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3096,7 +2921,7 @@
 			)
 		)
 		(property "Capacitance" "10uF"
-			(at 200.66 86.36 0)
+			(at 237.49 106.68 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3107,7 +2932,7 @@
 			)
 		)
 		(property "Temperature Coefficient" "X5R"
-			(at 200.66 86.36 0)
+			(at 237.49 106.68 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3133,40 +2958,38 @@
 		)
 	)
 	(symbol
-		(lib_id "Connector_Generic:Conn_01x08")
-		(at 250.19 50.8 0)
+		(lib_id "JLCImport:B8B-XH-A_LF_SN")
+		(at 251.46 52.07 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom no)
+		(in_bom yes)
 		(on_board yes)
-		(in_pos_files no)
+		(in_pos_files yes)
 		(dnp no)
 		(uuid "175b4d9b-48db-4fda-8011-d0348b06bfc9")
 		(property "Reference" "RFID4"
-			(at 246.38 35.306 0)
+			(at 251.46 38.64 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left)
 			)
 		)
-		(property "Value" "Conn_01x08"
-			(at 246.38 37.846 0)
+		(property "Value" "B8B-XH-A_LF_SN"
+			(at 251.46 65.5 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left)
 			)
 		)
-		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x08_P2.54mm_Vertical"
-			(at 250.19 50.8 0)
+		(property "Footprint" "JLCImport:B8B-XH-A_LF_SN"
+			(at 251.46 52.07 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3176,8 +2999,8 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
-			(at 250.19 50.8 0)
+		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_JST-B8B-XH-A-LF-SN_C157972.pdf"
+			(at 251.46 52.07 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3187,8 +3010,41 @@
 				)
 			)
 		)
-		(property "Description" "Generic connector, single row, 01x08, script generated (kicad-library-utils/schlib/autogen/connector/)"
-			(at 250.19 50.8 0)
+		(property "Description" "-25℃~+85℃ 1 1x8P 2.5mm 22.4mm 250V 3A 5.75mm 7mm 8 8P Brass K Pin PA66 Through Hole Tin UL94V-0 White XH 插件,P=2.5mm Wire To Board Connector ROHS"
+			(at 251.46 52.07 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C157972"
+			(at 251.46 52.07 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Manufacturer" "JST"
+			(at 251.46 52.07 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Manufacturer Part" "B8B-XH-A(LF)(SN)"
+			(at 251.46 52.07 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3233,7 +3089,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 189.23 91.44 0)
+		(at 193.04 107.95 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -3244,7 +3100,7 @@
 		(fields_autoplaced yes)
 		(uuid "1a3577ff-6b92-4c81-ba82-74064ead8ef3")
 		(property "Reference" "#PWR02"
-			(at 189.23 97.79 0)
+			(at 193.04 114.3 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3255,7 +3111,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 189.23 96.52 0)
+			(at 193.04 113.03 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -3265,7 +3121,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 189.23 91.44 0)
+			(at 193.04 107.95 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3276,7 +3132,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 189.23 91.44 0)
+			(at 193.04 107.95 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3287,7 +3143,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 189.23 91.44 0)
+			(at 193.04 107.95 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3389,8 +3245,86 @@
 		)
 	)
 	(symbol
-		(lib_id "PCM_JLCPCB-Power:LDO, 3.3V, 1A")
-		(at 189.23 82.55 0)
+		(lib_id "power:GND")
+		(at 237.49 114.3 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "2c239477-2e16-445b-baf3-5c69eb833719")
+		(property "Reference" "#PWR08"
+			(at 237.49 120.65 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 237.49 119.38 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 237.49 114.3 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 237.49 114.3 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 237.49 114.3 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "49b2196f-b62d-4312-b40a-682182c2b597")
+		)
+		(instances
+			(project "mfrc522_add_on"
+				(path "/84c1da6b-3fe3-43c5-a7dc-16f017af24be"
+					(reference "#PWR08")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "JLCImport:ME6211C33M5G-N")
+		(at 214.63 105.41 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -3400,8 +3334,8 @@
 		(dnp no)
 		(fields_autoplaced yes)
 		(uuid "3155b700-8873-486b-96c6-d2f59d2cba1f")
-		(property "Reference" "U1"
-			(at 189.23 72.39 0)
+		(property "Reference" "LDO1"
+			(at 214.63 95.25 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -3410,8 +3344,8 @@
 				)
 			)
 		)
-		(property "Value" "AMS1117"
-			(at 189.23 74.93 0)
+		(property "Value" "ME6211C33M5G-N"
+			(at 214.63 97.79 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -3420,32 +3354,8 @@
 				)
 			)
 		)
-		(property "Footprint" "PCM_JLCPCB:SOT-223-3_L6.5-W3.4-P2.30-LS7.0-BR"
-			(at 189.23 92.71 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-					(italic yes)
-				)
-			)
-		)
-		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2410121508_Advanced-Monolithic-Systems-AMS1117-3-3_C6186.pdf"
-			(at 186.944 82.423 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Description" "72dB@(120Hz) 1A Fixed 3.3V Positive electrode SOT-223 Voltage Regulators - Linear, Low Drop Out (LDO) Regulators ROHS"
-			(at 189.23 82.55 0)
+		(property "Footprint" "JLCImport:ME6211C33M5G-N"
+			(at 214.63 105.41 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3455,8 +3365,30 @@
 				)
 			)
 		)
-		(property "LCSC" "C6186"
-			(at 189.23 82.55 0)
+		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_1811131510_MICRONE-Nanjing-Micro-One-Elec-ME6211C33M5G-N_C82942.pdf"
+			(at 214.63 105.41 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "-40℃~+150℃ 1 120mV@(100mA) 3.3V 500mA 50uVrms 60uA 6V 70dB@(1kHz) Fixed Over Current Protection、Enable、Short Circuit Protection Positive SOT-23-5 Voltage Regulators - Linear, Low Drop Out (LDO) Regulators ROHS"
+			(at 214.63 105.41 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C82942"
+			(at 214.63 105.41 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3467,7 +3399,7 @@
 			)
 		)
 		(property "Stock" "1270542"
-			(at 189.23 82.55 0)
+			(at 214.63 105.41 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3478,7 +3410,7 @@
 			)
 		)
 		(property "Price" "0.169USD"
-			(at 189.23 82.55 0)
+			(at 214.63 105.41 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3489,7 +3421,7 @@
 			)
 		)
 		(property "Process" "SMT"
-			(at 189.23 82.55 0)
+			(at 214.63 105.41 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3500,7 +3432,7 @@
 			)
 		)
 		(property "Minimum Qty" "2"
-			(at 189.23 82.55 0)
+			(at 214.63 105.41 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3511,7 +3443,7 @@
 			)
 		)
 		(property "Attrition Qty" "0"
-			(at 189.23 82.55 0)
+			(at 214.63 105.41 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3522,7 +3454,7 @@
 			)
 		)
 		(property "Class" "Basic Component"
-			(at 189.23 82.55 0)
+			(at 214.63 105.41 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3533,7 +3465,7 @@
 			)
 		)
 		(property "Category" "Power Management ICs,Linear Voltage Regulators (LDO)"
-			(at 189.23 82.55 0)
+			(at 214.63 105.41 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3543,8 +3475,8 @@
 				)
 			)
 		)
-		(property "Manufacturer" "Advanced Monolithic Systems"
-			(at 189.23 82.55 0)
+		(property "Manufacturer" "MICRONE(Nanjing Micro One Elec)"
+			(at 214.63 105.41 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3555,7 +3487,7 @@
 			)
 		)
 		(property "Part" "AMS1117-3.3"
-			(at 189.23 82.55 0)
+			(at 214.63 105.41 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3566,7 +3498,7 @@
 			)
 		)
 		(property "Number Of Outputs" "1"
-			(at 189.23 82.55 0)
+			(at 214.63 105.41 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3577,7 +3509,7 @@
 			)
 		)
 		(property "Output Voltage" "3.3V"
-			(at 189.23 82.55 0)
+			(at 214.63 105.41 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3588,7 +3520,7 @@
 			)
 		)
 		(property "Dropout Voltage" "1.3V@(800mA)"
-			(at 189.23 82.55 0)
+			(at 214.63 105.41 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3599,7 +3531,7 @@
 			)
 		)
 		(property "Output Current" "1A"
-			(at 189.23 82.55 0)
+			(at 214.63 105.41 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3610,7 +3542,7 @@
 			)
 		)
 		(property "Output Type" "Fixed"
-			(at 189.23 82.55 0)
+			(at 214.63 105.41 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3621,7 +3553,7 @@
 			)
 		)
 		(property "Output Polarity" "Positive electrode"
-			(at 189.23 82.55 0)
+			(at 214.63 105.41 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3632,7 +3564,7 @@
 			)
 		)
 		(property "Power Supply Rejection Ratio (Psrr)" "72dB@(120Hz)"
-			(at 189.23 82.55 0)
+			(at 214.63 105.41 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3643,7 +3575,18 @@
 			)
 		)
 		(property "Feature" "Overcurrent Protection(OCP);Thermal Protection(TSD)"
-			(at 189.23 82.55 0)
+			(at 214.63 105.41 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Manufacturer Part" "ME6211C33M5G-N"
+			(at 214.63 105.41 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3665,10 +3608,13 @@
 		(pin "3"
 			(uuid "1748d57a-28b3-4b5b-8f50-05ae9ad3e035")
 		)
+		(pin "5"
+			(uuid "adfda0f4-8e9f-4e2d-8e29-3306b8571432")
+		)
 		(instances
 			(project "mfrc522_add_on"
 				(path "/84c1da6b-3fe3-43c5-a7dc-16f017af24be"
-					(reference "U1")
+					(reference "LDO1")
 					(unit 1)
 				)
 			)
@@ -3754,40 +3700,38 @@
 		)
 	)
 	(symbol
-		(lib_id "Connector_Generic:Conn_01x08")
-		(at 198.12 50.8 0)
+		(lib_id "JLCImport:B8B-XH-A_LF_SN")
+		(at 199.39 52.07 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom no)
+		(in_bom yes)
 		(on_board yes)
-		(in_pos_files no)
+		(in_pos_files yes)
 		(dnp no)
 		(uuid "40eadcee-4af4-4dac-aa6d-276357cb4760")
 		(property "Reference" "RFID1"
-			(at 187.96 35.052 0)
+			(at 199.39 38.64 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left)
 			)
 		)
-		(property "Value" "Conn_01x08"
-			(at 187.96 37.592 0)
+		(property "Value" "B8B-XH-A_LF_SN"
+			(at 199.39 65.5 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left)
 			)
 		)
-		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x08_P2.54mm_Vertical"
-			(at 198.12 50.8 0)
+		(property "Footprint" "JLCImport:B8B-XH-A_LF_SN"
+			(at 199.39 52.07 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3797,8 +3741,8 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
-			(at 198.12 50.8 0)
+		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_JST-B8B-XH-A-LF-SN_C157972.pdf"
+			(at 199.39 52.07 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3808,8 +3752,41 @@
 				)
 			)
 		)
-		(property "Description" "Generic connector, single row, 01x08, script generated (kicad-library-utils/schlib/autogen/connector/)"
-			(at 198.12 50.8 0)
+		(property "Description" "-25℃~+85℃ 1 1x8P 2.5mm 22.4mm 250V 3A 5.75mm 7mm 8 8P Brass K Pin PA66 Through Hole Tin UL94V-0 White XH 插件,P=2.5mm Wire To Board Connector ROHS"
+			(at 199.39 52.07 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C157972"
+			(at 199.39 52.07 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Manufacturer" "JST"
+			(at 199.39 52.07 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Manufacturer Part" "B8B-XH-A(LF)(SN)"
+			(at 199.39 52.07 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3854,7 +3831,7 @@
 	)
 	(symbol
 		(lib_id "PCM_SparkFun-PowerSymbol:VIN")
-		(at 165.1 34.29 180)
+		(at 167.64 34.29 180)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -3865,7 +3842,7 @@
 		(fields_autoplaced yes)
 		(uuid "5f87558e-efe0-4f1d-b3a3-c376a5733604")
 		(property "Reference" "#PWR04"
-			(at 165.1 30.48 0)
+			(at 167.64 30.48 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3876,7 +3853,7 @@
 			)
 		)
 		(property "Value" "VIN"
-			(at 165.1 38.1 0)
+			(at 167.64 38.1 0)
 			(show_name no)
 			(do_not_autoplace yes)
 			(effects
@@ -3886,7 +3863,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 165.1 34.29 0)
+			(at 167.64 34.29 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3897,7 +3874,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 165.1 34.29 0)
+			(at 167.64 34.29 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3908,7 +3885,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"VIN\""
-			(at 165.1 27.94 0)
+			(at 167.64 27.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3932,7 +3909,7 @@
 	)
 	(symbol
 		(lib_id "power:VCC")
-		(at 200.66 80.01 0)
+		(at 228.6 99.06 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -3943,7 +3920,7 @@
 		(fields_autoplaced yes)
 		(uuid "6c5bbe7d-b442-4bc3-944c-9de3fc336453")
 		(property "Reference" "#PWR01"
-			(at 200.66 83.82 0)
+			(at 228.6 102.87 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3954,7 +3931,7 @@
 			)
 		)
 		(property "Value" "VCC"
-			(at 200.66 74.93 0)
+			(at 228.6 93.98 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -3964,7 +3941,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 200.66 80.01 0)
+			(at 228.6 99.06 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3975,7 +3952,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 200.66 80.01 0)
+			(at 228.6 99.06 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3986,7 +3963,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"VCC\""
-			(at 200.66 80.01 0)
+			(at 228.6 99.06 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4010,7 +3987,8 @@
 	)
 	(symbol
 		(lib_id "JLC Capacitors:0603,1uF")
-		(at 176.53 86.36 0)
+		(at 180.34 104.14 0)
+		(mirror x)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -4018,32 +3996,31 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(fields_autoplaced yes)
 		(uuid "742330e8-806e-4ccc-8373-b39d5e9ee551")
 		(property "Reference" "C1"
-			(at 179.07 83.8199 0)
+			(at 177.8 101.5999 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left)
+				(justify right)
 			)
 		)
 		(property "Value" "1uF"
-			(at 179.07 86.36 0)
+			(at 177.8 104.14 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 0.8 0.8)
 				)
-				(justify left)
+				(justify right)
 			)
 		)
 		(property "Footprint" "PCM_JLCPCB:C_0603"
-			(at 174.752 86.36 90)
+			(at 178.562 104.14 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4054,7 +4031,7 @@
 			)
 		)
 		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Samsung-Electro-Mechanics-CL10A105KB8NNNC_C15849.pdf"
-			(at 176.53 86.36 0)
+			(at 180.34 104.14 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4065,7 +4042,7 @@
 			)
 		)
 		(property "Description" "50V 1uF X5R ±10% 0603 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
-			(at 176.53 86.36 0)
+			(at 180.34 104.14 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4076,7 +4053,7 @@
 			)
 		)
 		(property "LCSC" "C15849"
-			(at 176.53 86.36 0)
+			(at 180.34 104.14 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4087,7 +4064,7 @@
 			)
 		)
 		(property "Stock" "11535980"
-			(at 176.53 86.36 0)
+			(at 180.34 104.14 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4098,7 +4075,7 @@
 			)
 		)
 		(property "Price" "0.008USD"
-			(at 176.53 86.36 0)
+			(at 180.34 104.14 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4109,7 +4086,7 @@
 			)
 		)
 		(property "Process" "SMT"
-			(at 176.53 86.36 0)
+			(at 180.34 104.14 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4120,7 +4097,7 @@
 			)
 		)
 		(property "Minimum Qty" "20"
-			(at 176.53 86.36 0)
+			(at 180.34 104.14 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4131,7 +4108,7 @@
 			)
 		)
 		(property "Attrition Qty" "10"
-			(at 176.53 86.36 0)
+			(at 180.34 104.14 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4142,7 +4119,7 @@
 			)
 		)
 		(property "Class" "Basic Component"
-			(at 176.53 86.36 0)
+			(at 180.34 104.14 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4153,7 +4130,7 @@
 			)
 		)
 		(property "Category" "Capacitors,Multilayer Ceramic Capacitors MLCC - SMD/SMT"
-			(at 176.53 86.36 0)
+			(at 180.34 104.14 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4164,7 +4141,7 @@
 			)
 		)
 		(property "Manufacturer" "Samsung Electro-Mechanics"
-			(at 176.53 86.36 0)
+			(at 180.34 104.14 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4175,7 +4152,7 @@
 			)
 		)
 		(property "Part" "CL10A105KB8NNNC"
-			(at 176.53 86.36 0)
+			(at 180.34 104.14 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4186,18 +4163,18 @@
 			)
 		)
 		(property "Voltage Rated" "50V"
-			(at 179.07 88.9 0)
+			(at 177.8 106.68 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 0.8 0.8)
 				)
-				(justify left)
+				(justify right)
 			)
 		)
 		(property "Tolerance" "±10%"
-			(at 176.53 86.36 0)
+			(at 180.34 104.14 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4208,7 +4185,7 @@
 			)
 		)
 		(property "Capacitance" "1uF"
-			(at 176.53 86.36 0)
+			(at 180.34 104.14 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4219,7 +4196,7 @@
 			)
 		)
 		(property "Temperature Coefficient" "X5R"
-			(at 176.53 86.36 0)
+			(at 180.34 104.14 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4245,18 +4222,18 @@
 		)
 	)
 	(symbol
-		(lib_id "Connector_Generic:Conn_02x05_Odd_Even")
+		(lib_id "JLCImport:HDR-IDC-2_54-2X5P")
 		(at 156.21 29.21 180)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom no)
+		(in_bom yes)
 		(on_board yes)
-		(in_pos_files no)
+		(in_pos_files yes)
 		(dnp no)
 		(uuid "829e2b4b-2733-4b82-a071-d5630607797c")
-		(property "Reference" "J1"
-			(at 154.94 41.656 0)
+		(property "Reference" "P0"
+			(at 156.21 38.83 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -4265,8 +4242,8 @@
 				)
 			)
 		)
-		(property "Value" "Conn_02x05_Odd_Even"
-			(at 154.432 39.878 0)
+		(property "Value" "HDR-IDC-2_54-2X5P"
+			(at 156.21 19.59 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -4275,7 +4252,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Connector_IDC:IDC-Header_2x05_P2.54mm_Vertical"
+		(property "Footprint" "JLCImport:HDR-IDC-2_54-2X5P"
 			(at 156.21 29.21 0)
 			(hide yes)
 			(show_name no)
@@ -4286,7 +4263,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_1810281612_BOOMELE-Boom-Precision-Elec-2-54-2-5P_C5665.pdf"
 			(at 156.21 29.21 0)
 			(hide yes)
 			(show_name no)
@@ -4297,7 +4274,40 @@
 				)
 			)
 		)
-		(property "Description" "Generic connector, double row, 02x05, odd/even pin numbering scheme (row 1 odd numbers, row 2 even numbers), script generated (kicad-library-utils/schlib/autogen/connector/)"
+		(property "Description" "-55℃~+105℃ 1A 2 2.54mm 2.54mm 2x5P 5 Black Brass Gold IDC Header Through Hole 插件,P=2.54mm IDC Connectors ROHS"
+			(at 156.21 29.21 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C5665"
+			(at 156.21 29.21 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Manufacturer" "BOOMELE(Boom Precision Elec)"
+			(at 156.21 29.21 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Manufacturer Part" "2.54-2*5P简牛"
 			(at 156.21 29.21 0)
 			(hide yes)
 			(show_name no)
@@ -4341,7 +4351,7 @@
 		(instances
 			(project "mfrc522_add_on"
 				(path "/84c1da6b-3fe3-43c5-a7dc-16f017af24be"
-					(reference "J1")
+					(reference "P0")
 					(unit 1)
 				)
 			)
@@ -4349,7 +4359,7 @@
 	)
 	(symbol
 		(lib_id "PCM_SparkFun-PowerSymbol:VIN")
-		(at 176.53 80.01 0)
+		(at 191.77 99.06 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -4360,7 +4370,7 @@
 		(fields_autoplaced yes)
 		(uuid "a22c1eba-a35c-49ef-9677-dab4cd1c8501")
 		(property "Reference" "#PWR03"
-			(at 176.53 83.82 0)
+			(at 191.77 102.87 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4371,7 +4381,7 @@
 			)
 		)
 		(property "Value" "VIN"
-			(at 176.53 76.2 0)
+			(at 191.77 95.25 0)
 			(show_name no)
 			(do_not_autoplace yes)
 			(effects
@@ -4381,7 +4391,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 176.53 80.01 0)
+			(at 191.77 99.06 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4392,7 +4402,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 176.53 80.01 0)
+			(at 191.77 99.06 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4403,7 +4413,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"VIN\""
-			(at 176.53 86.36 0)
+			(at 191.77 105.41 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4426,40 +4436,38 @@
 		)
 	)
 	(symbol
-		(lib_id "Connector_Generic:Conn_01x08")
-		(at 213.36 50.8 0)
+		(lib_id "JLCImport:B8B-XH-A_LF_SN")
+		(at 214.63 52.07 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom no)
+		(in_bom yes)
 		(on_board yes)
-		(in_pos_files no)
+		(in_pos_files yes)
 		(dnp no)
 		(uuid "d0420fd3-0839-4b57-b43a-2ecb6949d7e9")
 		(property "Reference" "RFID2"
-			(at 205.74 35.052 0)
+			(at 214.63 38.64 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left)
 			)
 		)
-		(property "Value" "Conn_01x08"
-			(at 205.74 37.592 0)
+		(property "Value" "B8B-XH-A_LF_SN"
+			(at 214.63 65.5 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left)
 			)
 		)
-		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x08_P2.54mm_Vertical"
-			(at 213.36 50.8 0)
+		(property "Footprint" "JLCImport:B8B-XH-A_LF_SN"
+			(at 214.63 52.07 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4469,8 +4477,8 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
-			(at 213.36 50.8 0)
+		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_JST-B8B-XH-A-LF-SN_C157972.pdf"
+			(at 214.63 52.07 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4480,8 +4488,52 @@
 				)
 			)
 		)
-		(property "Description" "Generic connector, single row, 01x08, script generated (kicad-library-utils/schlib/autogen/connector/)"
-			(at 213.36 50.8 0)
+		(property "Description" "-25℃~+85℃ 1 1x8P 2.5mm 22.4mm 250V 3A 5.75mm 7mm 8 8P Brass K Pin PA66 Through Hole Tin UL94V-0 White XH 插件,P=2.5mm Wire To Board Connector ROHS"
+			(at 214.63 52.07 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C157972"
+			(at 214.63 52.07 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Field6" ""
+			(at 214.63 52.07 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Manufacturer" "JST"
+			(at 214.63 52.07 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Manufacturer Part" "B8B-XH-A(LF)(SN)"
+			(at 214.63 52.07 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4603,40 +4655,38 @@
 		)
 	)
 	(symbol
-		(lib_id "Connector_Generic:Conn_01x08")
-		(at 231.14 50.8 0)
+		(lib_id "JLCImport:B8B-XH-A_LF_SN")
+		(at 232.41 52.07 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom no)
+		(in_bom yes)
 		(on_board yes)
-		(in_pos_files no)
+		(in_pos_files yes)
 		(dnp no)
 		(uuid "fc4eff28-220e-4d21-bef3-5dd08ff7b131")
 		(property "Reference" "RFID3"
-			(at 224.536 35.052 0)
+			(at 232.41 38.64 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left)
 			)
 		)
-		(property "Value" "Conn_01x08"
-			(at 224.536 37.592 0)
+		(property "Value" "B8B-XH-A_LF_SN"
+			(at 232.41 65.5 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left)
 			)
 		)
-		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x08_P2.54mm_Vertical"
-			(at 231.14 50.8 0)
+		(property "Footprint" "JLCImport:B8B-XH-A_LF_SN"
+			(at 232.41 52.07 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4646,8 +4696,8 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
-			(at 231.14 50.8 0)
+		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_JST-B8B-XH-A-LF-SN_C157972.pdf"
+			(at 232.41 52.07 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4657,8 +4707,41 @@
 				)
 			)
 		)
-		(property "Description" "Generic connector, single row, 01x08, script generated (kicad-library-utils/schlib/autogen/connector/)"
-			(at 231.14 50.8 0)
+		(property "Description" "-25℃~+85℃ 1 1x8P 2.5mm 22.4mm 250V 3A 5.75mm 7mm 8 8P Brass K Pin PA66 Through Hole Tin UL94V-0 White XH 插件,P=2.5mm Wire To Board Connector ROHS"
+			(at 232.41 52.07 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C157972"
+			(at 232.41 52.07 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Manufacturer" "JST"
+			(at 232.41 52.07 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Manufacturer Part" "B8B-XH-A(LF)(SN)"
+			(at 232.41 52.07 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)

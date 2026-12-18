@@ -6,7 +6,7 @@ changing pins. A toy only uses some of the parts, so some connectors share a
 pin: a toy uses one or the other.
 
 This plan matches the v2 board in `PicoBreakout.kicad_sch` and
-`PicoBreakout.kicad_pcb` (checked 2026-12-14).
+`PicoBreakout.kicad_pcb` (checked 2026-12-18).
 
 ## Connectors
 
@@ -40,12 +40,15 @@ pin set by a voltage jumper (see "Voltage jumpers" below).
 The 4-pin connectors are GND, VIN, echo, trig, in the same order as the ping
 breakout board, so a ping sensor needs a straight cable (pin 1 to pin 1).
 
-The 1x20 male headers J3 and J4 beside the Pico bring out every Pico pin, in
-the Pico's order.
+The Pico plugs into two 1x20 female headers, H1 (Pico pins 1–20) and H2
+(pins 21–40), with its USB end at the top of the board. The 1x20 male headers
+J3 and J4 beside them bring out every Pico pin again, in the Pico's order, for
+jumper wires.
 
 Changes from the first board: the 3V3 sockets J6/J7 (GP26/GP27) became the
 VIN connectors J3_6/J3_7; the GP13 and GP14 connectors and the I2C connector
-got voltage jumpers; a resettable fuse was added. The SPI connector and the
+got voltage jumpers; a resettable fuse was added; the Pico plugs into female
+headers instead of being soldered on. The SPI connector and the
 on-board echo dividers that were planned were dropped: ping sensors use the
 ping breakout board instead (see "Ping sensors" below).
 
@@ -110,15 +113,22 @@ sensor echo ──[R1 2.2k]──┬── XH pin 3 (echo, to the Pico)
 
 5 V becomes 3.0 V at the Pico. The breakout's XH connector is GND, VCC, echo,
 trig, the same order as J4_2 and J4_3, so use a straight cable. The sensor
-plugs into the breakout's 4-pin socket with its GND pin on the square pad.
+plugs into the breakout's right-angle 4-pin socket (J1, pin 1 = VCC), facing
+the back of the board, as printed on it.
 
 ## RFID
 
 The RFID add-on board (`hardware/mfrc522_add_on`) connects with one ribbon
 cable to the 2x5 box header J10_1 (keyed, so it can't go in backwards). The
-add-on has a 5 V to 3.3 V regulator (AMS1117-3.3) and up to 4 readers. All
-readers share the SPI bus and one RST line (the library allows this); each
-has its own CS line.
+add-on has a 5 V to 3.3 V regulator (ME6211C33, up to 500 mA) and four
+8-pin JST-XH connectors, RFID1 to RFID4, one for each reader. All readers
+share the SPI bus and one RST line (the library allows this); each has its
+own CS line.
+
+Each reader connector's pins are in the same order as the RC522 module's
+header: SDA (CS), SCK, MOSI, MISO, IRQ (not connected), GND, RST, 3.3 V. So a
+cable from the XH connector to the module's pins in the same order (pin 1 to
+SDA) is all that's needed.
 
 | Header pin | Signal | Pico pin |
 |---|---|---|
