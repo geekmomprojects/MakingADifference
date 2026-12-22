@@ -51,7 +51,7 @@ _TIMEOUT_TICKS = 10
 # The receiver gains the chip can use, in dB, and the value for each one
 _GAINS = {18: 0x00, 23: 0x10, 33: 0x40, 38: 0x50, 43: 0x60, 48: 0x70}
 
-# RST pins in use: [pin, its DigitalInOut, how many readers use it]
+# RST pins in use: [pin, its DigitalInOut, the readers that use it]
 _rst_pins = []
 
 def _find_rst(pin):
@@ -73,26 +73,38 @@ class RC522:
     def __init__(self, spi, rst, cs, gain=DEFAULT_GAIN, baudrate=100000):
         if gain not in _GAINS:
             raise ValueError("RFID reader gain must be one of 18, 23, 33, 38, 43 or 48 (dB), not " + str(gain))
-        # Several readers can share one RST pin. The first reader on the pin
-        # does a hardware reset (RST low, then high), which resets them all;
-        # the others don't do it again, or they'd reset the readers already set up.
-        self._rst_pin = rst
-        shared = _find_rst(rst)
-        if shared is None:
-            self._rst = digitalio.DigitalInOut(rst)
-            self._rst.switch_to_output(value=False)
-            time.sleep(0.01)
-            self._rst.value = True
-            time.sleep(0.05)                        # time for the reader's oscillator to start
-            _rst_pins.append([rst, self._rst, 1])
-        else:
-            self._rst = shared[1]
-            shared[2] += 1
+        self._gain = gain
+        # CS must be high (not selected) whenever the reader comes out of a
+        # hardware reset. If it's floating, the reader can start up in a state
+        # where some of its settings don't save, the antenna among them, so it
+        # never reads a tag. SPIDevice sets CS high.
         self._cs = digitalio.DigitalInOut(cs)
         self._device = SPIDevice(spi, self._cs, baudrate=baudrate)
         self._out = bytearray(2)
         self._in = bytearray(2)
 
+        # Several readers can share one RST pin, and a hardware reset (RST
+        # low, then high) resets them all. Each new reader on the pin resets
+        # again, now that its CS is high too, and sets up every reader on it.
+        # The readers whose CS pins aren't set up yet are reset again by the
+        # next reader, so the last reset is with every CS pin high.
+        self._rst_pin = rst
+        shared = _find_rst(rst)
+        if shared is None:
+            shared = [rst, digitalio.DigitalInOut(rst), []]
+            shared[1].switch_to_output(value=True)
+            _rst_pins.append(shared)
+        self._rst = shared[1]
+        shared[2].append(self)
+        self._rst.value = False
+        time.sleep(0.01)
+        self._rst.value = True
+        time.sleep(0.05)                            # time for the readers' oscillators to start
+        for reader in shared[2]:
+            reader._setup()
+
+    # Set the reader up after a reset
+    def _setup(self):
         self._write(_COMMAND, _SOFT_RESET)
         time.sleep(0.05)
         self._write(_T_MODE, 0x8D)                  # timer starts after each send; 0.5 ms ticks...
@@ -101,13 +113,14 @@ class RC522:
         self._write(_T_RELOAD_LO, _TIMEOUT_TICKS)
         self._write(_TX_ASK, 0x40)                  # 100% ASK modulation
         self._write(_MODE, 0x3D)                    # CRC preset 0x6363
-        self.set_gain(gain)
+        self.set_gain(self._gain)
         self._write(_TX_CONTROL, self._read(_TX_CONTROL) | 0x03)    # antenna on
 
     # Change the receiver gain (in dB; see above)
     def set_gain(self, gain):
         if gain not in _GAINS:
             raise ValueError("RFID reader gain must be one of 18, 23, 33, 38, 43 or 48 (dB), not " + str(gain))
+        self._gain = gain
         self._write(_RF_CFG, _GAINS[gain])
 
     # The chip's version number: 0x91 or 0x92 for an MFRC522, other values for
@@ -123,9 +136,9 @@ class RC522:
     # can be used for something else
     def deinit(self):
         shared = _find_rst(self._rst_pin)
-        if shared is not None:
-            shared[2] -= 1
-            if shared[2] == 0:
+        if shared is not None and self in shared[2]:
+            shared[2].remove(self)
+            if not shared[2]:
                 _rst_pins.remove(shared)
                 self._rst.deinit()
         self._cs.deinit()
